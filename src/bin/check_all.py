@@ -13,6 +13,12 @@ success. Running them from the working tree catches both before an install.
 
     check_all.py <package-dir> [--quiet]
 
+``--quiet`` is silent on success and complete on failure: nothing is printed for a run where
+every check passes, bar one line counting the warnings a reader may want, and a run that fails
+prints exactly what a loud run would have. The exit code is unchanged either way. `task import`
+and `task check` use it, because the checks run there as a gate rather than as a report; `task
+check:offline` stays loud, since that is the task you run to read them.
+
 The Turtle files are classified by what they contain rather than by name, so no file naming
 convention is assumed:
 
@@ -137,7 +143,42 @@ def run(script, files, quiet):
     return result.returncode, output
 
 
-def check_skill_map(root):
+# The two ways a checker here marks something it noticed but did not fail on: a WARN column in
+# a table, and a `~~ ` prefix on a line of its own. Both are per item, so these count warnings
+# rather than checkers.
+WARNING_LINE = re.compile(r"^\s*~~ |(?<![A-Z])WARN(?![A-Z])")
+
+
+def count_warnings(output):
+    """How many warnings a checker's output carries."""
+    return sum(1 for line in output.splitlines() if WARNING_LINE.search(line))
+
+
+class Report:
+    """Output buffer that lets quiet mode stay silent on success and complete on failure.
+
+    Loud mode prints as it goes, which is what someone running the task by hand asked for.
+    Quiet mode keeps everything until the verdict is known: nothing is printed for a run that
+    passes, and a run that fails prints exactly what a loud run would have.
+    """
+
+    def __init__(self, quiet):
+        self.quiet = quiet
+        self.held = []
+
+    def say(self, line=""):
+        if self.quiet:
+            self.held.append(line)
+        else:
+            print(line)
+
+    def flush(self):
+        for line in self.held:
+            print(line)
+        self.held.clear()
+
+
+def check_skill_map(root, report):
     """Run check_skill_map.py over the project the package directory lies in; None outside one.
 
     It is not about RDF, but it belongs to the same gate: a broken project rule takes
@@ -148,12 +189,12 @@ def check_skill_map(root):
         if (folder / ".copier-answers.yml").is_file():
             code, output = run("check_skill_map.py", [folder], quiet=True)
             if code != 0:
-                print(output.rstrip())
+                report.say(output.rstrip())
             return "check_skill_map.py", code
     return None
 
 
-def check_construct(root):
+def check_construct(root, report):
     """Run check_construct_graphs.py over the build projects; None when there are none.
 
     Not about RDF either: a Construct on a Knowledge Graph input that names no graph reads
@@ -164,11 +205,11 @@ def check_construct(root):
         return None
     code, output = run("check_construct_graphs.py", [root], quiet=True)
     if code != 0:
-        print(output.rstrip())
+        report.say(output.rstrip())
     return "check_construct_graphs.py", code
 
 
-def check_datasets(root):
+def check_datasets(root, report):
     """Run check_workflow_datasets.py over the build projects; None when there are none.
 
     An Update emptying a clearing dataset's graph it never writes succeeds silently; the
@@ -179,35 +220,48 @@ def check_datasets(root):
     code, output = run("check_workflow_datasets.py", [root], quiet=True)
     lines = [l for l in output.splitlines() if l.startswith(("WARN", "FAIL", "  !!"))]
     if lines:
-        print("\n".join(lines))
+        report.say("\n".join(lines))
     return "check_workflow_datasets.py", code
 
 
-def passed_early(extra, message):
+def passed_early(extra, message, report, warnings=0):
     """The end of a run with no catalog checks: the other checks' verdict decides."""
     failed = [s for s, code in extra if code != 0]
-    print()
+    report.say()
     if failed:
-        print(f"FAIL: {', '.join(failed)} failed ({message.lower()})")
+        report.say(f"FAIL: {', '.join(failed)} failed ({message.lower()})")
+        report.flush()
         return 1
-    print(f"OK: {message}")
+    report.say(f"OK: {message}")
+    return verdict(report, warnings)
+
+
+def verdict(report, warnings):
+    """Close a passing run: silent when quiet, bar one line where there is something to read."""
+    if not report.quiet:
+        return 0
+    if warnings:
+        plural = "" if warnings == 1 else "s"
+        print(f"{warnings} warning{plural} - run task check:offline to see them")
     return 0
 
 
 def check(directory, quiet=False):
     root = Path(directory)
-    extra = [c for c in (check_skill_map(root), check_construct(root), check_datasets(root)) if c]
+    report = Report(quiet)
+    extra = [c for c in (check_skill_map(root, report), check_construct(root, report),
+                         check_datasets(root, report)) if c]
     turtle = sorted(p for p in root.rglob("*.ttl") if p.is_file())
     if not turtle:
-        print(f"{root}")
-        return passed_early(extra, "no .ttl file here, so there is nothing to check")
+        report.say(f"{root}")
+        return passed_early(extra, "no .ttl file here, so there is nothing to check", report)
 
     shapes, vocab, skipped, unparseable = [], [], [], []
     refused = []
-    print(f"{root}")
+    report.say(f"{root}")
     for path in turtle:
         kind, bad = classify(path)
-        print(f"  {path.relative_to(root)}: {kind or 'no shapes or vocabulary terms — skipped'}")
+        report.say(f"  {path.relative_to(root)}: {kind or 'no shapes or vocabulary terms — skipped'}")
         if kind in ("shapes", "both"):
             shapes.append(path)
         if kind in ("vocab", "both"):
@@ -225,9 +279,10 @@ def check(directory, quiet=False):
     # below, so a package whose only catalog is unparseable cannot slip through
     # as "nothing to check".
     if unparseable:
-        print()
+        report.say()
         names = ", ".join(str(p.relative_to(root)) for p in unparseable)
-        print(f"FAIL: {len(unparseable)} file(s) no parser accepts: {names}")
+        report.say(f"FAIL: {len(unparseable)} file(s) no parser accepts: {names}")
+        report.flush()
         return 1
 
     # A typed literal every parser accepts and a strict store refuses is a certain install
@@ -235,24 +290,31 @@ def check(directory, quiet=False):
     # received, not a file or a subject. It joins the other checks rather than returning here,
     # so one run still reports everything it can - the file parses, so there is more to say.
     if refused:
-        print()
-        print(f"FAIL: {len(refused)} typed literal(s) a strict store will refuse")
+        report.say()
+        report.say(f"FAIL: {len(refused)} typed literal(s) a strict store will refuse")
         for path, note in refused:
-            print(f"  !! {path.relative_to(root)}: {note}")
+            report.say(f"  !! {path.relative_to(root)}: {note}")
     extra.append(("typed literals", 1 if refused else 0))
 
     # The icon check needs only the vocabulary, so it runs for a vocabulary
     # package too, before the shape-catalog checks below.
+    warnings = 0
     if vocab:
         # Property icons are opt-in: without icons/property-icons.json it passes with a note.
-        code, _ = run("property_icons.py", ["--check", root], quiet)
+        code, output = run("property_icons.py", ["--check", root], quiet)
+        if quiet:
+            report.say(output.rstrip())
         extra.append(("property_icons.py", code))
+        if code == 0:
+            warnings += count_warnings(output)
 
     if not shapes:
         # Every other check here is driven by a shape catalog, so a package
         # without one - a plain vocabulary package, or one not yet written - has
         # nothing more to answer for. This runs as a build gate, so that is a pass.
-        return passed_early(extra, "no shape catalog found, so there is nothing more to check")
+        return passed_early(
+            extra, "no shape catalog found, so there is nothing more to check", report, warnings
+        )
 
     plan = [
         ("check_dangling.py", shapes),
@@ -264,33 +326,39 @@ def check(directory, quiet=False):
 
     results = list(extra)
     for script, files in plan:
-        if not quiet:
-            print()
-            print("=" * 100)
-            print(f"== {script}  {' '.join(f.name for f in files)}")
-            print("=" * 100)
-        code, _ = run(script, files, quiet)
+        report.say()
+        report.say("=" * 100)
+        report.say(f"== {script}  {' '.join(f.name for f in files)}")
+        report.say("=" * 100)
+        code, output = run(script, files, quiet)
+        # In quiet mode run() printed nothing, so the banner above needs its output beneath it
+        # for the failure case; in loud mode run() already printed it.
+        if quiet:
+            report.say(output.rstrip())
         results.append((script, code))
+        if code == 0:
+            warnings += count_warnings(output)
 
-    print()
-    print("=" * 100)
-    print("== combined summary")
-    print("=" * 100)
+    report.say()
+    report.say("=" * 100)
+    report.say("== combined summary")
+    report.say("=" * 100)
     width = max(len(s) for s, _ in results)
     for script, code in results:
-        print(f"  {script:{width}}  {'PASS' if code == 0 else 'FAIL'}")
+        report.say(f"  {script:{width}}  {'PASS' if code == 0 else 'FAIL'}")
     if not vocab:
-        print("  note: no vocabulary file found, so every shacl:path was unjudgeable")
+        report.say("  note: no vocabulary file found, so every shacl:path was unjudgeable")
     if skipped:
-        print(f"  note: {len(skipped)} file(s) skipped as neither shapes nor vocabulary")
+        report.say(f"  note: {len(skipped)} file(s) skipped as neither shapes nor vocabulary")
 
     failed = [s for s, code in results if code != 0]
-    print()
+    report.say()
     if failed:
-        print(f"FAIL: {len(failed)} of {len(results)} checks failed: {', '.join(failed)}")
+        report.say(f"FAIL: {len(failed)} of {len(results)} checks failed: {', '.join(failed)}")
+        report.flush()
         return 1
-    print(f"OK: all {len(results)} checks passed")
-    return 0
+    report.say(f"OK: all {len(results)} checks passed")
+    return verdict(report, warnings)
 
 
 if __name__ == "__main__":
