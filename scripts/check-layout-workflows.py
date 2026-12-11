@@ -69,8 +69,26 @@ def run(mode: str, folder: Path) -> subprocess.CompletedProcess:
     return subprocess.run(["uv", "run", "--script", str(SCRIPT), mode, str(folder)], capture_output=True, text=True)
 
 
+def is_vocabulary_package():
+    """True when this case was rendered as a vocabulary package.
+
+    The build-project tasks and their scripts are not rendered for one (issue #52), so a
+    check that drives them has nothing to do rather than something to report.
+    """
+    answers = Path(".copier-answers.yml")
+    if not answers.is_file():
+        return False
+    for line in answers.read_text(encoding="utf-8").splitlines():
+        if line.startswith("package_type:"):
+            return line.split(":", 1)[1].strip().strip("\"'") == "vocabulary"
+    return False
+
+
 def main():
     if not SCRIPT.exists():
+        if is_vocabulary_package():
+            print("check-layout-workflows: skipped (a vocabulary package ships no build project)")
+            return
         fail(f"{SCRIPT} not found; run from inside a generated package")
     points = [(x, y) for x in range(-300, 3301, 450) for y in range(-400, 1601, 400)]
     for x, y in points:

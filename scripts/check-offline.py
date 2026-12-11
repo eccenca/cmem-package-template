@@ -133,10 +133,23 @@ def check_header_placement():
         fail("audit_queries.py invents a header for a query that carries none")
 
 
+def is_vocabulary_package():
+    """True when this case was rendered as a vocabulary package (issue #52)."""
+    answers = Path(".copier-answers.yml")
+    if not answers.is_file():
+        return False
+    for line in answers.read_text(encoding="utf-8").splitlines():
+        if line.startswith("package_type:"):
+            return line.split(":", 1)[1].strip().strip("\"'") == "vocabulary"
+    return False
+
+
 def check_task_tags():
     """task_tags.py tags every kind of task an export holds - a dataset, a custom task and a workflow
     as one file, a transform and a linking task as a directory of their own - and --check then finds
     each one tagged."""
+    if is_vocabulary_package():
+        return                      # bin/task_tags.py is not rendered for one
     meta = "<MetaData><Label>{0}</Label><Tags> </Tags></MetaData>"
     with tempfile.TemporaryDirectory() as tmpdir:
         project = Path(tmpdir) / "package" / "projects" / "demo"
