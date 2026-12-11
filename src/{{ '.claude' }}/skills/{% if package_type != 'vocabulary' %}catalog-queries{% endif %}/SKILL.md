@@ -45,9 +45,15 @@ scope.
 ## Documenting a query
 
 Every shipped query carries a header comment that maps it, and inline comments
-on the blocks of its body:
+on the blocks of its body. The header goes directly above the `SELECT` it maps,
+below the `PREFIX` block - which is where Corporate Memory writes it on export.
+A header above the `PREFIX` block counts too, so a query that already has one
+there needs no move:
 
 ```sparql
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
 # Computes an instance count facet for each resource.
 #
 # ?resource: the resource whose instances are counted

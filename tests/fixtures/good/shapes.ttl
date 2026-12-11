@@ -56,7 +56,9 @@ shapes:Band-gigs a shacl:PropertyShape ;
 shapes:Band-gigsQuery a shui:SparqlQuery ;
   rdfs:label "Band gigs"@en ;
   dcterms:description "Lists a band's gigs for the Gigs row of the band form. The path is the materialised example:playedAt, so the query adds no hops and the row stays editable."@en ;
-  shui:queryText """# Lists the gigs a band played.
+  shui:queryText """PREFIX example: <https://example.org/vocab/>
+
+# Lists the gigs a band played.
 #
 # ?gig: the gig the band played
 # ?graph: the graph holding the example:playedAt triple
@@ -66,7 +68,7 @@ FROM NAMED <https://example.org/data/>
 WHERE {
 
   # Reach the gigs from the band the form is rendered for, and the graph the link is stored in
-  GRAPH ?graph { <{{shuiResource}}> <https://example.org/vocab/playedAt> ?gig }
+  GRAPH ?graph { <{{shuiResource}}> example:playedAt ?gig }
 
 }""" .
 

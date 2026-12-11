@@ -114,6 +114,25 @@ def check_graph_projection():
     if module.projects_graph("SELECT ?link WHERE { GRAPH ?graph { ?s ?p ?link } }"):
         fail("check_path_builder_queries.py counts a ?graph used only in the WHERE clause as projected")
 
+def check_header_placement():
+    """A query header counts above the PREFIX block and directly above the SELECT alike."""
+    spec = importlib.util.spec_from_file_location("aq", BIN / "audit_queries.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    header = "# Lists the gigs.\n# ?gig: the gig\n"
+    prefix = "PREFIX ex: <https://example.org/v/>\n\n"
+    select = "SELECT ?gig WHERE { ?gig a ex:Gig }"
+    for name, text in (
+        ("below the PREFIX block", prefix + header + select),
+        ("above the PREFIX block", header + "\n" + prefix + select),
+        ("with no PREFIX block", header + select),
+    ):
+        if len(module.split_header(text)[0]) != 2:
+            fail(f"audit_queries.py does not see a header written {name}")
+    if module.split_header(prefix + select)[0]:
+        fail("audit_queries.py invents a header for a query that carries none")
+
+
 def check_task_tags():
     """task_tags.py tags every kind of task an export holds - a dataset, a custom task and a workflow
     as one file, a transform and a linking task as a directory of their own - and --check then finds
@@ -198,6 +217,7 @@ def main():
         fail(f"check_path_builder_queries.py did not report the row without a ?graph column:\n{output}")
 
     check_graph_projection()
+    check_header_placement()
 
     # The package as generated has no catalog, which is a pass with a note
     # rather than a failure - otherwise every new package starts red.

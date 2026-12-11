@@ -11,7 +11,9 @@ convention is about keeping them apart:
 * ``rdfs:label`` is the catalog name;
 * ``dcterms:description`` is the rationale — why the relation is expressed this way, what the
   claim does and does not assert, which hops a path abbreviates;
-* the **header comment** of the query text is the map of the query: one opening line saying
+* the **header comment** of the query text is the map of the query, written either directly
+  above the ``SELECT`` - below the ``PREFIX`` block Corporate Memory writes on export - or
+  above that block; both count. It is one opening line saying
   what it computes, then one ``# ?var: …`` line per projected variable **in projection
   order**, then a ``# Note:`` only for a constraint a later editor could silently break.
 
@@ -124,11 +126,31 @@ def outer_projection(text):
     return [v for v in out if not (v in seen or seen.add(v))]
 
 
+# Corporate Memory writes the PREFIX block at the top of every query it exports, so a header
+# written where it reads best - directly above the SELECT it maps - sits below that block. Both
+# placements are headers; neither is preferred (issue #53).
+DECLARATION = re.compile(r"\s*(PREFIX\s|BASE\s)", re.IGNORECASE)
+
+
 def split_header(text):
-    """The leading comment block, and the line index where the body starts."""
+    """The header comment block, and the line index where the body starts.
+
+    The block is the first run of comment lines, skipping a leading PREFIX/BASE block.
+    """
     lines = text.splitlines()
-    header = []
+    start = 0
     for index, line in enumerate(lines):
+        if not line.strip():
+            continue
+        if line.startswith("#"):
+            break                      # the header leads: collect it from the top
+        if DECLARATION.match(line):
+            start = index + 1          # skip the declaration and keep looking
+            continue
+        break                          # the query body starts: no leading block to skip
+    header = []
+    for index in range(start, len(lines)):
+        line = lines[index]
         if line.startswith("#"):
             header.append(line)
         elif not line.strip():
