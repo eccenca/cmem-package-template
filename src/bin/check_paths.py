@@ -19,8 +19,10 @@ blunter version of the mistake, ``shacl:path <urn:path>`` as a stand-in on a que
 row, which is reported here as a failure in its own right.
 
 Where the property has no declared domain (forwards) or range (backwards) the claim cannot
-be judged, so that is a warning rather than a failure — common and fine for the standard
-annotation properties a catalog reuses.
+be judged, so that is a warning rather than a failure. The standard annotation properties a
+catalog reuses — rdfs:label, skos:prefLabel, dcterms:description and their siblings — carry
+no domain by design and pass without a warning, so the warnings that remain are about the
+package's own properties, which is where a missing domain is worth fixing.
 
 A shape carrying ``shacl:maxCount 0`` is skipped: it asserts that the row is always empty —
 "not applicable for this subclass" — so a path outside the target class's domain is the point
@@ -38,10 +40,28 @@ import sys
 from pathlib import Path
 
 from rdflib import BNode, Graph, URIRef
-from rdflib.namespace import RDFS, Namespace
+from rdflib.namespace import OWL, RDFS, Namespace
 
 SH = Namespace("http://www.w3.org/ns/shacl#")
 SHUI = Namespace("https://vocab.eccenca.com/shui/")
+SKOS = Namespace("http://www.w3.org/2004/02/skos/core#")
+DCTERMS = Namespace("http://purl.org/dc/terms/")
+FOAF = Namespace("http://xmlns.com/foaf/0.1/")
+
+# Standard annotation properties that carry no rdfs:domain by design: they apply to any
+# resource, so "no domain declared" says nothing about the row. The shapes skill recommends
+# sharing exactly these rows, and warning on them buries the rows that really cannot be
+# judged - a property of the package's own, which keeps its warning.
+DOMAIN_FREE = frozenset({
+    RDFS.label, RDFS.comment, RDFS.seeAlso, RDFS.isDefinedBy,
+    OWL.versionInfo, OWL.deprecated,
+    SKOS.prefLabel, SKOS.altLabel, SKOS.hiddenLabel, SKOS.notation,
+    SKOS.definition, SKOS.scopeNote, SKOS.note, SKOS.example,
+    SKOS.editorialNote, SKOS.changeNote, SKOS.historyNote,
+    DCTERMS.title, DCTERMS.description, DCTERMS.created, DCTERMS.modified,
+    DCTERMS.creator, DCTERMS.publisher, DCTERMS.license, DCTERMS.source,
+    FOAF.depiction,
+})
 
 # Local names that mark a path as a stand-in rather than a real property, in any namespace.
 PLACEHOLDER_NAMES = {"path", "todo", "tbd", "placeholder", "none", "unknown"}
@@ -150,6 +170,8 @@ def judge(graph, target, family, node_shape, shape, path, inverse, driven, forbi
     axiom = RDFS.range if inverse else RDFS.domain
     declared = set(graph.objects(path, axiom))
     if not declared:
+        if path in DOMAIN_FREE:
+            return row
         row.update(verdict="WARN",
                    note=f"no rdfs:{local(axiom)} declared — cannot be judged")
         return row

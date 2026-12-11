@@ -16,7 +16,8 @@ shapes:Band-NodeShape a shacl:NodeShape ;
   rdfs:label "Band node shape"@en ;
   rdfs:comment "A band. Add one gig per night played."@en ;
   shacl:name "Band"@en ;
-  shacl:property shapes:Band-bandName, shapes:Band-gigs, shapes:Band-bookedAtClub, shapes:Band-bookedAtFestival .
+  shacl:property shapes:Band-bandName, shapes:Band-gigs, shapes:Band-bookedAtClub,
+    shapes:Band-bookedAtFestival, shapes:Band-comment .
 
 shapes:Band-bandName a shacl:PropertyShape ;
   rdfs:label "Band: Band name property shape"@en ;
@@ -25,6 +26,15 @@ shapes:Band-bandName a shacl:PropertyShape ;
   shacl:nodeKind shacl:Literal ;
   shacl:datatype xsd:string ;
   shacl:order 10 .
+
+# A row over a standard annotation property. rdfs:comment carries no rdfs:domain by
+# design, so this must not be reported as unjudgeable (issue #41).
+shapes:Band-comment a shacl:PropertyShape ;
+  rdfs:label "Band: Comment property shape"@en ;
+  shacl:name "Comment"@en ;
+  shacl:path rdfs:comment ;
+  shacl:nodeKind shacl:Literal ;
+  shacl:order 20 .
 
 shapes:Band-gigs a shacl:PropertyShape ;
   rdfs:label "Band: Gigs property shape"@en ;
