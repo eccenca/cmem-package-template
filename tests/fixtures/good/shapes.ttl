@@ -17,7 +17,7 @@ shapes:Band-NodeShape a shacl:NodeShape ;
   rdfs:comment "A band. Add one gig per night played."@en ;
   shacl:name "Band"@en ;
   shacl:property shapes:Band-bandName, shapes:Band-gigs, shapes:Band-bookedAtClub,
-    shapes:Band-bookedAtFestival, shapes:Band-comment .
+    shapes:Band-bookedAtFestival, shapes:Band-comment, shapes:Band-tributeTo .
 
 shapes:Band-bandName a shacl:PropertyShape ;
   rdfs:label "Band: Band name property shape"@en ;
@@ -35,6 +35,15 @@ shapes:Band-comment a shacl:PropertyShape ;
   shacl:path rdfs:comment ;
   shacl:nodeKind shacl:Literal ;
   shacl:order 20 .
+
+# Optional row over a property declared on a subclass of the target class: filled for the
+# tribute bands, empty for the rest. A warning, and the good fixture still passes (#61).
+shapes:Band-tributeTo a shacl:PropertyShape ;
+  rdfs:label "Band: Tribute to property shape"@en ;
+  shacl:name "Tribute to"@en ;
+  shacl:path example:tributeTo ;
+  shacl:nodeKind shacl:Literal ;
+  shacl:order 30 .
 
 shapes:Band-gigs a shacl:PropertyShape ;
   rdfs:label "Band: Gigs property shape"@en ;

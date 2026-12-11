@@ -43,3 +43,13 @@ example:bookedAt a owl:ObjectProperty ;
   rdfs:domain example:Band ;
   rdfs:range example:Venue ;
   rdfs:label "booked at"@en .
+
+# A subclass of Band and a property declared on it, for the required-row fault below (#61).
+example:TributeBand a owl:Class ;
+  rdfs:subClassOf example:Band ;
+  rdfs:label "Tribute band"@en .
+
+example:tributeTo a owl:DatatypeProperty ;
+  rdfs:domain example:TributeBand ;
+  rdfs:range xsd:string ;
+  rdfs:label "tribute to"@en .

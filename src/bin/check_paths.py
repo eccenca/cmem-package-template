@@ -12,6 +12,12 @@ vocabulary has to agree:
 * forwards, ``rdfs:domain`` of p must be C or one of C's superclasses;
 * backwards, ``rdfs:range`` of p must be C or one of C's superclasses.
 
+A domain or range that is a **subclass** of C is a warning rather than a failure: the row is
+filled for the instances of C that are also instances of that subclass and empty for the
+rest, which is how an optional row for a specialised property belongs on the general form.
+It fails only with ``shacl:minCount`` above zero, which demands a value from every instance
+of C, including the ones that cannot have one.
+
 Getting this wrong does not produce an error. **It silently disables validation**: a path
 that matches nothing leaves shacl:class, shacl:nodeKind and every cardinality with nothing
 to check, so a wrong assertion on that row survives indefinitely. The same goes for the
@@ -100,6 +106,11 @@ def ancestors(graph, cls):
     return seen
 
 
+def descends_from(graph, cls, target):
+    """True when cls is target or a subclass of it, transitively."""
+    return target in ancestors(graph, cls)
+
+
 def check(paths):
     graph = Graph()
     for path in paths:
@@ -116,8 +127,10 @@ def check(paths):
                 driven = next(graph.objects(shape, SHUI.valueQuery), None) is not None
                 max_count = next(graph.objects(shape, SH.maxCount), None)
                 forbids = max_count is not None and int(max_count) == 0
+                min_count = next(graph.objects(shape, SH.minCount), None)
+                requires = min_count is not None and int(min_count) > 0
                 rows.append(judge(graph, target, family, node_shape, shape,
-                                  path, inverse, driven, forbids))
+                                  path, inverse, driven, forbids, requires))
 
     report(rows)
     failures = [r for r in rows if r["verdict"] == "FAIL"]
@@ -129,7 +142,7 @@ def check(paths):
     print(f"  {sum(1 for r in rows if r['verdict'] == 'OK'):3} type-correct")
     print(f"  {sum(1 for r in rows if r['verdict'] == 'n/a'):3} asserting absence "
           f"(shacl:maxCount 0)")
-    print(f"  {len(warnings):3} unjudgeable (no domain/range declared)")
+    print(f"  {len(warnings):3} warned (no domain/range declared, or declared on a subclass)")
     print(f"  {len(failures):3} mismatched")
 
     if failures:
@@ -144,7 +157,8 @@ def check(paths):
     return 0
 
 
-def judge(graph, target, family, node_shape, shape, path, inverse, driven, forbids):
+def judge(graph, target, family, node_shape, shape, path, inverse, driven, forbids,
+          requires=False):
     row = dict(target=target, node_shape=node_shape, shape=shape, path=path,
                direction="inverse" if inverse else "forward", driven=driven,
                verdict="OK", note="")
@@ -176,6 +190,27 @@ def judge(graph, target, family, node_shape, shape, path, inverse, driven, forbi
                    note=f"no rdfs:{local(axiom)} declared — cannot be judged")
         return row
     if declared & family:
+        return row
+
+    # A path declared on a *subclass* of the target reaches the instances of the target that
+    # are also instances of that subclass, and is empty for the rest - a manager's direct
+    # reports on an employee form. The row matches something, so the mistake this check
+    # exists to catch is not present; it is worth naming, not failing.
+    below = sorted((d for d in declared if descends_from(graph, d, target)), key=str)
+    if below and not requires:
+        row.update(verdict="WARN",
+                   note=f"rdfs:{local(axiom)} is "
+                        f"{', '.join(local(d) for d in below)}, a subclass of "
+                        f"{local(target)} — the row applies only to those instances")
+        return row
+    if below:
+        # shacl:minCount demands a value from every instance of the target, and an instance
+        # outside the subclass cannot have one.
+        row.update(verdict="FAIL",
+                   note=f"rdfs:{local(axiom)} is "
+                        f"{', '.join(local(d) for d in below)}, a subclass of "
+                        f"{local(target)}, but shacl:minCount demands a value from every "
+                        f"{local(target)}")
         return row
 
     row.update(verdict="FAIL",
