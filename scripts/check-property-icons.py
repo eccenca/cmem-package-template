@@ -143,21 +143,30 @@ def main():
             fail(f"a glyph with a script was not refused, or something was written:\n{output}")
         shutil.copy(FIXTURE / "icons" / "glyphs" / "attributes" / "audience.svg", glyph)
 
-        # planted: a git-ignored copy of the vocabulary carrying the classes' old colours.
-        # Only tracked files count, so the verdict must not change (issue #50).
+        # planted: a git-ignored .ttl declaring a property the mapping names. Only tracked
+        # files are read, so the property must still count as absent from the vocabulary -
+        # which is what proves the ignored file was not merged in (issue #50).
         mapping = root / "icons" / "property-icons.json"
         saved_mapping = mapping.read_text()
+        data = json.loads(saved_mapping)
+        data["attributes"][EX + "ignoredOnly"] = "email"
+        mapping.write_text(json.dumps(data))
         subprocess.run(["git", "init", "-q", "."], cwd=root, check=True)
         subprocess.run(["git", "add", "-A"], cwd=root, check=True)
         (root / ".gitignore").write_text("backup/\n")
-        stale = root / "backup" / "graphs"
-        stale.mkdir(parents=True)
+        stale = root / "backup"
+        stale.mkdir()
         (stale / "vocab.ttl").write_text(
-            re.sub(r'fill="#[0-9a-fA-F]{6}"', 'fill="#123456"', written))
+            "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+            "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
+            "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n"
+            f"<{EX}ignoredOnly> a owl:DatatypeProperty ;\n"
+            f"  rdfs:domain <{EX}Band> ; rdfs:range xsd:string .\n")
         code, output = run(root, "--check")
-        if code != 0:
-            fail(f"a git-ignored copy of the vocabulary changed the verdict:\n{output}")
-        shutil.rmtree(root / "backup")
+        if code == 0 or f"{EX}ignoredOnly: no attribute of the vocabulary" not in output:
+            fail(f"a git-ignored .ttl was read: its property counted as part of the "
+                 f"vocabulary:\n{output}")
+        shutil.rmtree(stale)
         shutil.rmtree(root / ".git")
         (root / ".gitignore").unlink()
         mapping.write_text(saved_mapping)
