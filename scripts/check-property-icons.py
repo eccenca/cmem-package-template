@@ -143,8 +143,26 @@ def main():
             fail(f"a glyph with a script was not refused, or something was written:\n{output}")
         shutil.copy(FIXTURE / "icons" / "glyphs" / "attributes" / "audience.svg", glyph)
 
-        # planted: a property of another namespace
+        # planted: a git-ignored copy of the vocabulary carrying the classes' old colours.
+        # Only tracked files count, so the verdict must not change (issue #50).
         mapping = root / "icons" / "property-icons.json"
+        saved_mapping = mapping.read_text()
+        subprocess.run(["git", "init", "-q", "."], cwd=root, check=True)
+        subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+        (root / ".gitignore").write_text("backup/\n")
+        stale = root / "backup" / "graphs"
+        stale.mkdir(parents=True)
+        (stale / "vocab.ttl").write_text(
+            re.sub(r'fill="#[0-9a-fA-F]{6}"', 'fill="#123456"', written))
+        code, output = run(root, "--check")
+        if code != 0:
+            fail(f"a git-ignored copy of the vocabulary changed the verdict:\n{output}")
+        shutil.rmtree(root / "backup")
+        shutil.rmtree(root / ".git")
+        (root / ".gitignore").unlink()
+        mapping.write_text(saved_mapping)
+
+        # planted: a property of another namespace
         data = json.loads(mapping.read_text())
         data["relations"]["https://example.org/other/sponsor"] = "supplied-by"
         mapping.write_text(json.dumps(data))
@@ -153,7 +171,7 @@ def main():
             fail(f"an icon on another namespace's property was not refused:\n{output}")
 
     print(f"check-property-icons: ok ({len(expect)} icons drawn as described, hand-drawn and unmapped "
-          "left alone, 3 planted faults caught)")
+          "left alone, 4 planted faults caught)")
 
 
 if __name__ == "__main__":

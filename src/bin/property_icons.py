@@ -23,6 +23,10 @@ model shows what each relation and attribute is about instead of one built-in ic
 
 A colour is read off the class's own foaf:depiction; without one it is neutral grey.
 
+Only the files git tracks are read. A local export or backup of the package's own graphs,
+in a git-ignored folder, would otherwise contribute an older copy of a class's icon and let
+``--check`` pass locally while CI fails. Outside a git checkout every file is read.
+
 The mapping is ``icons/property-icons.json`` in the project, owned by the package::
 
     {"relations": {"https://.../isPartOf": "part-of", "https://.../hasSupplier": "range"},
@@ -45,6 +49,7 @@ get icons: those in a namespace the manifest registers as a vocabulary.
 import base64
 import json
 import re
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -193,10 +198,33 @@ def own_namespaces(root):
     return namespaces
 
 
+def tracked(root):
+    """The .ttl files git tracks under root, or None outside a checkout (or without git).
+
+    A check has to judge the files that are committed. A local export or backup of the
+    package's own vocabulary - the kind of thing that sits in a git-ignored folder - would
+    otherwise be merged into the same graph, and a class could take its colour from an older
+    copy of itself: `--check` then passes on the maintainer's machine and fails in CI, which
+    has no ignored files.
+    """
+    try:
+        result = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "*.ttl"],
+                                capture_output=True, check=False)
+    except OSError:
+        return None
+    if result.returncode != 0:
+        return None
+    return {(root / name).resolve()
+            for name in result.stdout.decode().split("\0") if name}
+
+
 def vocabulary_files(root):
+    committed = tracked(root)
     files = []
     for path in sorted(root.glob("*/**/*.ttl")):
         if "/." in str(path.relative_to(root)) or path.parts[len(root.parts)] in ("bin", "tests"):
+            continue
+        if committed is not None and path.resolve() not in committed:
             continue
         text = path.read_text()
         if "owl:ObjectProperty" in text or "owl:DatatypeProperty" in text or "#ObjectProperty>" in text:
