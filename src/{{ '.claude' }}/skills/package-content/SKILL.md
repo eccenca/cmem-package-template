@@ -167,7 +167,19 @@ by hand there, a package built from an instance's own graphs, a graph under one
 of Corporate Memory's own IRIs. Shipping the system query catalog
 `https://ns.eccenca.com/data/queries/` replaces the instance's whole catalog.
 
-- **Mint every graph IRI in the package's own namespace.**
+- **Mint every graph IRI in the package's own namespace** - for the content the
+  package authors.
+- **A package that mirrors an outside source ships it at the source's own
+  namespace IRI**, not one of the package's: `http://qudt.org/schema/qudt/`,
+  `http://xmlns.com/foaf/0.1/`, `http://www.w3.org/2004/02/skos/core#`. That
+  IRI is what vocabulary registration, an `owl:imports` from a depending
+  package and every `rdfs:isDefinedBy` of the source's terms already name, so a
+  second IRI of the package's own would register the ontology twice and leave
+  every dependant importing a graph nobody else knows. Where the source
+  publishes versioned IRIs beside an unversioned one, ship the unversioned one.
+  This is the same exception the licence rule makes for redistributed content,
+  and it is where the comparison below matters most: an instance may already
+  hold the source, loaded by hand.
 - **Before the first install on an instance**, list its graphs
   (`cmemc graph list`) and compare them with the manifest's `graph_iri`s. A
   match this package did not install is somebody else's graph: take it over

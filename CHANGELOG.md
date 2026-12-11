@@ -37,6 +37,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 ### Changed
 
+- `package-content` names the exception to "mint every graph IRI in the package's own namespace": a package that mirrors an outside ontology - QUDT, FOAF, SKOS - ships it at the source's own namespace IRI, because that is what vocabulary registration, an `owl:imports` from a depending package and the source's own `rdfs:isDefinedBy` already name
 - The `shapes` skill says that a class the package does not own - from a vocabulary it ships unchanged or depends on, such as QUDT or FOAF - gets its icon from a `foaf:depiction` on the package's node shape, so its resources show an icon in Explore without the package changing the source's vocabulary; the `vocabulary` skill's depictions reference points there
 - `shapes`' validation reference writes `shacl:` like the rest of the skill
 - The `shapes` skill carries the shape-catalog rules every package needs; an organisation's house style - the `shacl:` prefix, a slug table, a section set with fixed orders, sentence case, roles in parentheses, a shape label scheme, English catalog labels - is that organisation's to keep
