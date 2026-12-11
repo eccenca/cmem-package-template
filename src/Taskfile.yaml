@@ -13,8 +13,12 @@ vars:
   DIST_DIR: dist
   GIT_DESCRIBE:
     sh: git describe --tags --always --dirty 2>/dev/null || echo ""
+  # The `g` is what `git describe` itself puts in front of the hash once a tag exists
+  # (`v1.2.3-5-g0721894`). The untagged fallback needs it too: SemVer 2.0 allows a numeric
+  # pre-release identifier only without a leading zero, so a seven digit hash like 0721894
+  # would make `v0.0.0-0721894`, which cmemc refuses - about one commit in 270.
   PACKAGE_VERSION:
-    sh: echo {{if regexMatch "^v.*" .GIT_DESCRIBE}}{{.GIT_DESCRIBE}}{{else}}v0.0.0-{{.GIT_DESCRIBE}}{{end}}
+    sh: echo {{if regexMatch "^v.*" .GIT_DESCRIBE}}{{.GIT_DESCRIBE}}{{else}}v0.0.0-g{{.GIT_DESCRIBE}}{{end}}
   # Every task runs this cmemc release, never whatever cmemc happens to be
   # installed: a development build of cmemc can write a manifest that an
   # older Corporate Memory cannot install, and a package built with it reaches

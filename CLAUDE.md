@@ -149,6 +149,13 @@ frontmatter and a `name` matching the directory, and that the conditional five
 are absent from a vocabulary package. It cannot assess what a skill *says*;
 that is a hand read.
 
+`check:version:case` guards the version a package derives from `git describe`: the
+untagged fallback must be valid SemVer, which it was not for a short hash of seven
+decimal digits starting with `0`. A test case cannot choose its own commit hash, so the
+check feeds the rendered Taskfile the hashes that matter and reads the version back from
+`task build --dry`, then builds the formerly fatal one for real - the regex is the
+script's opinion, cmemc is what decides.
+
 `check:offline:case` is the equivalent for `src/bin/`. It drives the *rendered*
 package's own `bin/check_all.py` over `tests/fixtures/good` and
 `tests/fixtures/bad` and requires each checker to catch its own planted fault

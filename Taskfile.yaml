@@ -96,6 +96,17 @@ tasks:
     cmds:
       - cd {{.TEST_CASE}}_dir && ../scripts/check-skills.py
 
+  check:version:case:
+    desc: assert a generated package derives a valid SemVer version from git describe
+    summary: |
+      A package without a v... tag takes its version from the bare short hash, and
+      SemVer forbids a numeric pre-release identifier with a leading zero - so about
+      one commit in 270 produced a version cmemc refuses. A test case cannot choose
+      its own hash, so this feeds the Taskfile the hashes that matter instead, and
+      builds the formerly fatal one for real.
+    cmds:
+      - cd {{.TEST_CASE}}_dir && ../scripts/check-version.py
+
   check:offline:case:
     desc: assert the offline RDF checkers a generated package ships still bite
     summary: |
@@ -182,6 +193,8 @@ tasks:
       - task: check:skills:case
         vars: {TEST_CASE: '{{.TEST_CASE}}'}
       - task: check:offline:case
+        vars: {TEST_CASE: '{{.TEST_CASE}}'}
+      - task: check:version:case
         vars: {TEST_CASE: '{{.TEST_CASE}}'}
       - task: check:tags:case
         vars: {TEST_CASE: '{{.TEST_CASE}}'}

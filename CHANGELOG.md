@@ -11,6 +11,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 - `task import` and `task check` no longer begin with the full output of every offline check. They run them with `--quiet`, which is silent on success and complete on failure: a passing run prints nothing beyond a count of the warnings worth a look (`3 warnings - run task check:offline to see them`), and a failing run prints exactly what a loud run would have, so a verdict always comes with its cause. `task check:offline` itself stays loud - it is the task you run to read the checks - and the exit code is unchanged throughout
 
+### Fixed
+
+- `task build` no longer fails at random in a package with no `v...` tag yet. The version came from the bare short hash `git describe` prints, and SemVer allows a numeric pre-release identifier only without a leading zero - so a hash of seven decimal digits starting with `0`, about one commit in 270, produced `v0.0.0-0721894`, which `cmemc package build` refuses while the next commit builds fine. The fallback now carries the `g` prefix `git describe` itself uses after a tag, giving `v0.0.0-g0721894`. The archive is named accordingly, `<package-id>-v0.0.0-g<hash>.cpa`; a package already carrying a `v...` tag is unaffected
+
 ## [1.10.0] 2026-12-11
 
 ### Added
