@@ -34,7 +34,10 @@ from pathlib import Path
 HOOK = (Path(".claude") / "hooks" / "skill-check.py").resolve()
 SETTINGS = Path(".claude") / "settings.json"
 
-VOCAB = "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n<urn:x> a owl:Ontology .\n"
+VOCAB = "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n<urn:x> a owl:Class .\n"
+# A graph header is no vocabulary: an application view, a settings graph and the
+# generated example.ttl all declare an owl:Ontology without defining a term.
+ONTOLOGY_HEADER = "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n<urn:x> a owl:Ontology .\n"
 ANSWERS = "_commit: v1.0.0\n_src_path: gh:eccenca/cmem-package-template\npackage_type: project\n"
 
 
@@ -130,7 +133,10 @@ def check_edits(tmpdir: str) -> None:
     expect("check the change" in reminder, "the reminder does not ask to check the change it comes with", reminder)
     expect("package-content" in context(case.edit(manifest, tool="MultiEdit")), "said nothing on a MultiEdit")
     expect("vocabulary" in context(case.edit("my-pkg/data.ttl")),
-           "did not remind of vocabulary on a .ttl whose text declares an owl:Ontology")
+           "did not remind of vocabulary on a .ttl whose text declares an owl:Class")
+    case.write("my-pkg/header-only.ttl", ONTOLOGY_HEADER)
+    expect("vocabulary" not in context(case.edit("my-pkg/header-only.ttl", text=ONTOLOGY_HEADER)),
+           "reminded of vocabulary on a .ttl that only declares an owl:Ontology header")
     # The marketplace layout (#32) and the older build/ folder both reach build-projects.
     if (case.root / ".claude" / "skills" / "build-projects").is_dir():
         for export in ("my-pkg/projects/demo/config.xml", "my-pkg/build/demo/config.xml"):

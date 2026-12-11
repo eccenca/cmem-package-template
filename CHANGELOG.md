@@ -80,6 +80,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 ### Fixed
 
+- The skill check hook no longer reminds of the `vocabulary` skill for every graph that carries an `owl:Ontology` header: an application view graph, a settings graph and the generated `example.ttl` declare one without defining a term. `owl:Class`, `owl:ObjectProperty`, `owl:DatatypeProperty` and the `*vocab*.ttl` path still catch a real vocabulary
 - `task check:offline` no longer reports a catalog that adds a row to one of Corporate Memory's own forms (`<system node shape> sh:property <row>`, the row in a system group) as dangling: only namespaces the file types a resource in count as the catalog's own, whatever prefixes the file binds
 
 ## [1.9.1] 2026-11-25
