@@ -105,6 +105,15 @@ generated package. Accepted findings become one commit each in `src/` with a
 changelog entry; declined ones become an entry in *Deliberate decisions*, which
 is what stops them coming back.
 
+There is a third outcome: a finding whose fix belongs to **cmemc** rather than
+to the template. The template wraps cmemc and can only guard its own tasks, so a
+guard built here protects nobody who runs `cmemc` directly - and it has to be
+removed from every package once cmemc does it properly. Such a finding becomes a
+Jira ticket drafted against the sibling `cmemc` checkout, the issue stays open as
+the tracker, and *no* entry goes into *Deliberate decisions*: the decision is
+about where the fix lives, not that the finding is wrong. #43 and CMEM-8552 are
+the worked example.
+
 ## Skills shipped into generated packages
 
 Beyond `template-feedback`, `src/{{ '.claude' }}/skills/` holds seven authoring
