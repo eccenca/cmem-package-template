@@ -218,7 +218,7 @@ def main():
     # single checker failing on all four would satisfy the exit code above
     # while three others had quietly gone blind.
     for name in ("check_dangling.py", "check_placeholders.py", "check_paths.py",
-                 "audit_queries.py", "check_path_builder_queries.py"):
+                 "audit_queries.py", "check_path_builder_queries.py", "typed literals"):
         # The summary pads names to the longest checker name, so match the
         # line by name and verdict rather than by column width.
         if not re.search(rf"^\s+{re.escape(name)}\s+FAIL\s*$", output, re.MULTILINE):
@@ -228,6 +228,14 @@ def main():
     # the subclass-split fault would keep the checker red while the graph rule had gone blind.
     if "projects no ?graph" not in output:
         fail(f"check_path_builder_queries.py did not report the row without a ?graph column:\n{output}")
+
+    # Both halves of the typed-literal check have to bite on their own: rdflib's own
+    # ill_typed verdict, which nothing used to read, and the xsd:anyURI lexical check, which
+    # rdflib cannot make because it has no converter for that datatype.
+    if "not a valid date" not in output:
+        fail(f"check_all.py did not report the ill-typed xsd:date literal:\n{output}")
+    if "xsd:anyURI holding a character no IRI may carry" not in output:
+        fail(f"check_all.py did not report the xsd:anyURI literal with a space:\n{output}")
 
     check_graph_projection()
     check_header_placement()
