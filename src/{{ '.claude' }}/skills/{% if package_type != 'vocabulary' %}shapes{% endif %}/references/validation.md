@@ -5,7 +5,7 @@
 `task check:offline` needs no instance and no credentials, and it catches two
 things that are invisible until after an install:
 
-- **A dangling `sh:property` / `sh:node` / `sh:group` / `sh:sparql` reference
+- **A dangling `shacl:property` / `shacl:node` / `shacl:group` / `shacl:sparql` reference
   makes the SHACL service answer HTTP 500 for every graph**, with nothing in
   the response naming the cause. Audit for these after any edit that removes or
   renames a shape.
@@ -22,6 +22,24 @@ task cmemc -- -c <connection> graph validation execute <graph-iri> --wait --insp
 Run this over every graph the change could touch after any edit to the
 vocabulary or the catalog.
 
+**Validate the graph that imports everything, never a part alone.** The
+validator does not follow `owl:imports`, so a part validated on its own lacks
+the vocabulary and the data its shapes refer to, and reports violations that
+the graph importing them does not. Validate the integration graph, or whichever
+graph imports what the shapes need. One exception: where that import closure
+is very large (around a hundred thousand triples), validating through it can
+exhaust Explore's memory for everyone on the instance - validate the package's
+own data graphs one by one there instead.
+
+**Data has to satisfy Corporate Memory's own system shapes too**, which a
+package's catalog does not show:
+
+- a graph's own `rdfs:label` and any `skos:hiddenLabel` must be language-tagged
+  (`rdf:langString`); an untagged `skos:altLabel` gives a warning
+- `1` is no `xsd:decimal` - write `1.0`
+- a table report needs both `shui:TableReport_hideHeader` and
+  `shui:TableReport_hideFooter` (see `widgets.md`)
+
 **Take counts from `violationsCount` in `graph validation list --raw`.** The
 `inspect` endpoint *streams* its results, so calling it twice on the same
 finished run can return different lengths - which looks like the data changing
@@ -34,10 +52,13 @@ standard SHACL processor does not know them, so it evaluates the **forward**
 path instead and invents violations - "venues in this city" gets checked as
 "this city's `withinLocation` must be a Venue".
 
-**Strip every property shape carrying `shui:inversePath` or `shui:valueQuery`
-before validating.** What remains is exactly the set of real constraints. A
-report full of violations that all name derived fields is this problem, not a
-data problem.
+**Strip every property shape carrying `shui:inversePath`, and every row whose
+path builder query returns anything but stored values of its path, before
+validating** - use cases 3 to 7 of `path-builder-queries.md`. Keep the subclass
+split (1) and the enriched stored relation (2): their path is honest, and a
+split row's qualified value shape counts would otherwise never be checked. What
+remains is exactly the set of real constraints. A report full of violations
+that all name derived fields is this problem, not a data problem.
 
 ## What `cmemc package build` does not check
 

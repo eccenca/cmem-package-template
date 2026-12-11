@@ -43,12 +43,18 @@ generated with:
   connection
 - `vocabulary` - the ontology: predicate order, definitions and comments,
   naming, and the icon every class wants
-- `build-projects` - DataIntegration project exports, their layout, which
-  workflow task to reach for, and how to test one
+- `build-projects` - DataIntegration project exports, their layout, projects
+  by lifecycle, ids, descriptions, tags, namespaces and migrations, which task to
+  reach for, and how to test one
+- `workflows` - the design of a workflow: constructs first, phases,
+  responsibilities, sticky notes, the waterfall layout (`task layout`) and the
+  mechanics found on the way
 - `shapes` - the shape catalog: node and property shapes, groups, URI
   templates, widgets, navigation and validation
 - `catalog-queries` - the SPARQL a catalog ships: the header comment, the
   projection, placeholders and the `?graph` column
+- `thesauri` - a SKOS taxonomy resources are categorized by: its shape, who
+  maintains it, the taxonomy editor, type on use, and a view to browse it
 - `template-feedback` - reporting a finding back to the template
 
 A vocabulary package ships fewer of them, because a build project and a shape

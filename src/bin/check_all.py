@@ -5,7 +5,7 @@
 # ///
 """Run every offline check in this toolkit over a Corporate Memory package directory.
 
-The four checks answer questions that a SHACL validation run cannot, because the catalog has
+The checks answer questions that a SHACL validation run cannot, because the catalog has
 to be installed before validation can say anything — and two of these mistakes make the
 install itself useless: a dangling reference turns every graph's validation into an HTTP 500,
 and a path that matches nothing turns every constraint on its row into a no-op that reports
@@ -29,9 +29,18 @@ gate, and a package with nothing to answer for has not failed anything.
 A file no parser accepts is the exception: that fails, because `cmemc package build` ignores
 RDF syntax entirely and such a graph installs only as an error.
 
+Where the project maps its properties to icons, it also checks that `property_icons.py` finds every
+icon written and drawing only; that needs the vocabulary alone, so a vocabulary package is checked
+too.
+
 It also validates the project's own skill map, `.claude/skill-map.custom.json`, with
 `check_skill_map.py`, and names it in the combined summary: a broken rule there takes
 the skill check hook's reminders away without a word in the session.
+
+And it runs `check_construct_graphs.py` over the exported build projects: a SPARQL Construct
+reading a Knowledge Graph dataset without naming its graph copies the whole store, and the run
+that does it succeeds; and `check_workflow_datasets.py`: an Update whose clearing output dataset
+stands for a graph it never writes, overlapping staging, and datasets nothing uses.
 
 Exits non-zero if any check fails.
 """
@@ -111,6 +120,36 @@ def check_skill_map(root):
     return None
 
 
+def check_construct(root):
+    """Run check_construct_graphs.py over the build projects; None when there are none.
+
+    Not about RDF either: a Construct on a Knowledge Graph input that names no graph reads
+    the whole store, and nothing fails - the foreign triples land in the package's graph.
+    Silent on success, so it prints only what is wrong.
+    """
+    if not any((root / top).is_dir() for top in ("projects", "build")):
+        return None
+    code, output = run("check_construct_graphs.py", [root], quiet=True)
+    if code != 0:
+        print(output.rstrip())
+    return "check_construct_graphs.py", code
+
+
+def check_datasets(root):
+    """Run check_workflow_datasets.py over the build projects; None when there are none.
+
+    An Update emptying a clearing dataset's graph it never writes succeeds silently; the
+    warnings (overlapping staging, dead datasets) are printed, and do not fail the gate.
+    """
+    if not any((root / top).is_dir() for top in ("projects", "build")):
+        return None
+    code, output = run("check_workflow_datasets.py", [root], quiet=True)
+    lines = [l for l in output.splitlines() if l.startswith(("WARN", "FAIL", "  !!"))]
+    if lines:
+        print("\n".join(lines))
+    return "check_workflow_datasets.py", code
+
+
 def passed_early(extra, message):
     """The end of a run with no catalog checks: the other checks' verdict decides."""
     failed = [s for s, code in extra if code != 0]
@@ -124,8 +163,7 @@ def passed_early(extra, message):
 
 def check(directory, quiet=False):
     root = Path(directory)
-    skill_map = check_skill_map(root)
-    extra = [skill_map] if skill_map else []
+    extra = [c for c in (check_skill_map(root), check_construct(root), check_datasets(root)) if c]
     turtle = sorted(p for p in root.rglob("*.ttl") if p.is_file())
     if not turtle:
         print(f"{root}")
@@ -156,17 +194,25 @@ def check(directory, quiet=False):
         print(f"FAIL: {len(unparseable)} file(s) no parser accepts: {names}")
         return 1
 
+    # The icon check needs only the vocabulary, so it runs for a vocabulary
+    # package too, before the shape-catalog checks below.
+    if vocab:
+        # Property icons are opt-in: without icons/property-icons.json it passes with a note.
+        code, _ = run("property_icons.py", ["--check", root], quiet)
+        extra.append(("property_icons.py", code))
+
     if not shapes:
-        # Every check here is driven by a shape catalog, so a package without
-        # one - a plain vocabulary package, or one not yet written - has
-        # nothing to answer for. This runs as a build gate, so that is a pass.
-        return passed_early(extra, "no shape catalog found, so there is nothing to check")
+        # Every other check here is driven by a shape catalog, so a package
+        # without one - a plain vocabulary package, or one not yet written - has
+        # nothing more to answer for. This runs as a build gate, so that is a pass.
+        return passed_early(extra, "no shape catalog found, so there is nothing more to check")
 
     plan = [
         ("check_dangling.py", shapes),
         ("check_placeholders.py", shapes),
         ("check_paths.py", shapes + vocab),
         ("audit_queries.py", shapes),
+        ("check_path_builder_queries.py", shapes + vocab),
     ]
 
     results = list(extra)

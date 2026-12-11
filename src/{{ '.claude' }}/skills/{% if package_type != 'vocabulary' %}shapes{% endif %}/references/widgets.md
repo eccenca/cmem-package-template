@@ -19,8 +19,8 @@ NodeShape ──shui:WidgetIntegration_integrate──▶ shui:WidgetIntegration
 gigos:widget-visitors-per-year a shui:WidgetIntegration ;
   rdfs:label "Visitors per year"@en ;
   rdfs:comment "How many gigs this band played each year, and how many people were there."@en ;
-  shacl:order 63 ;
-  shui:WidgetIntegration_group gigos:group-stats ;
+  shacl:order 10 ;
+  shui:WidgetIntegration_group gigos:group-overview ;
   shui:WidgetIntegration_widget gigos:report-visitors-per-year .
 ```
 
@@ -39,20 +39,28 @@ report worth searching keeps its header and tolerates the search field; a
 single-value report hides both header and footer, because there is nothing to
 search and a column title would only repeat the widget's label.
 
+**Set both flags, always.** The catalog's own validation reports a table report
+that carries only one of `hideHeader` and `hideFooter`.
+
+**Counts of marks belong in a table report, not in a badge.** A table on the
+resource that aggregates them - class, finding, count - is computed live and
+needs no stored property or summary. Give the class and finding cells IRIs, so
+they render as links to the resources, and the count a number; a clean result
+shows one row saying so rather than an empty table.
+
 ## The query
 
-The query takes `{{shuiMainResource}}` and may be a plain `SELECT … GROUP BY`
+The query takes `{{shuiResource}}` and may be a plain `SELECT … GROUP BY`
 returning aggregate literals - which is why a widget needs no invented property
 to hang on.
 
-**It is `shuiMainResource` here, not `shuiResource`.** The two usually resolve
-to the same IRI, which is what makes the wrong one survive: `shuiResource`
-follows the nesting and names the resource of the immediate sub-shape, while
-`shuiMainResource` stays pinned to the top-level resource whose page is open. A
-widget reports on the page, so it wants the stable one. Everywhere else,
-`shuiResource` is the default - see the `catalog-queries` skill.
+**A widget reports on the resource of the node shape it sits on.** On an
+embedded node shape that is the embedded resource; a widget about the page's own
+resource therefore goes on the page's own node shape. `{{shuiMainResource}}` is
+deprecated - don't use it (the `catalog-queries` skill, placeholders).
 
-Other widget types exist - `shui:ComplexResourceViewerWidget`,
-`shui:SimpleResourceViewerWidget`, `shui:ChartVisualization`,
-`shui:WorkflowTrigger`, and `shui:viewResourcesWithWidget` to attach one. A
+Other widget types exist - `shui:ChartVisualization` and `shui:WorkflowTrigger`.
+A property shape takes a resource viewer through `shui:viewResourcesWithWidget`:
+`shui:ComplexResourceViewerWidget` shows a path builder query's extra columns as
+a table (`path-builder-queries.md`, Extra columns). A
 table report is the one to reach for first because it is the most predictable.
