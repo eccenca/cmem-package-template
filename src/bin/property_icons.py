@@ -31,7 +31,7 @@ The mapping is ``icons/property-icons.json`` in the project, owned by the packag
 Without it the script does nothing. Glyphs are looked up in the project's own
 ``icons/glyphs/{relations,attributes}/<name>.svg`` first - a domain glyph a package draws itself
 - then in the shared set beside this script. Every glyph must be drawing only (the element
-allowlist of the countries package's flag check, no event handler, no reference outside the SVG),
+element allowlist below, no event handler, no reference outside the SVG),
 or nothing is written.
 
 Each icon goes into the property's block in the vocabulary file that declares it, as one line
@@ -80,7 +80,7 @@ ET.register_namespace("", SVG)
 
 
 def problems(svg):
-    """Everything in an SVG that is not drawing: the countries package's flag check."""
+    """Everything in an SVG that is not drawing: a glyph draws, it never scripts or fetches."""
     try:
         root = ET.fromstring(svg)
     except ET.ParseError as error:

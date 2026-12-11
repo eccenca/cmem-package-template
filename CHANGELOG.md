@@ -67,6 +67,16 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 - The `vocabulary` skill: a term's IRI and label always match; a property links to an upper ontology's property with `rdfs:seeAlso`, never `rdfs:subPropertyOf`, while a class may extend an upper ontology's class; German definitions; class colours from a fixed palette with families spaced 360°/n apart, one neutral class in black and dependents in their owner's hue
 - The `vocabulary` skill orders a term's predicates as the OWL API writes them (measured with ROBOT 1.10), so a vocabulary saved in Protégé or ROBOT shows no reordering; label casing is the organisation's
 - The `vocabulary` skill names every relation (object property) as a verb phrase read from its domain to its range - a verb such as `manages`, or `has` / `is … of` with the role the range plays, such as `hasProductManager` - never as a bare class or role name
+- Generated packages are asked for their licence, and a vocabulary package now defaults to `CC-BY-4.0` instead of `Apache-2.0`
+  - an ontology is content rather than software, and CC BY is what vocabularies are usually published under; a project package bundles workflows and shapes with its data and keeps `Apache-2.0`
+  - the `LICENSE` file and `metadata.license` in `cpa-manifest.json` both follow the answer
+  - **a `copier update` of an existing vocabulary package asks the new question**, and accepting the default switches its licence; answer `Apache-2.0` to keep the old one
+- The `license` question offers every identifier the marketplace accepts, so a package that redistributes outside content declares that content's licence (the `package-content` skill says when)
+  - `Apache-2.0` and `CC-BY-4.0` get their `LICENSE` text from the template; for any other answer `LICENSE` starts as a placeholder for the source's own text, `task build` refuses to run while it is there, and later updates never write over the text
+  - **a package that already replaced `LICENSE` by hand** (a W3C or CC BY 1.0 mirror, say) answers its identifier on the next update and gets a conflict in `LICENSE` once: keep its own text
+  - **a package whose `license` answer was dropped** by an update to a release without the question (seen on 1.8.0) is asked again, and the default would switch it back; answer the identifier in its manifest
+  - `LicenseRef-scancode-unknown` makes an internal package: no `LICENSE`, no manifest entry for it; an update to that answer deletes the root `LICENSE` but leaves the package directory's `LICENSE` link behind - delete it
+- The publish job and `task publish` refuse to run while `ECCENCA_MARKETPLACE_URL` is unset: without it `cmemc package publish` publishes to `https://eccenca.market`, so a package meant for a self-hosted marketplace went public on its first merge to main. A package published to eccenca.market sets `ECCENCA_MARKETPLACE_URL=https://eccenca.market` in its CI variables once
 
 ### Fixed
 
