@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 - `bin/check_path_builder_queries.py`, run by `check_all.py`: classifies every path builder query row into the seven uses and fails a subclass split whose rows drift from their queries - a missing query, a query not mentioning the path, the leaf as `shacl:class`, `?graph` not bound through `FROM NAMED`/`GRAPH`, rows not sharing one group of their own, or a leaf of the range without a row; warns on inline creation, on a selectable resources query that offers held values, and on the two anti-patterns
   - it fails every path builder query, of any use, that projects no `?graph` column: without it the Business Knowledge Editor's relation lookup fails with HTTP 500 for every resource on its canvas, read-only and derived rows included; `catalog-queries` makes the column a rule instead of a convention
 - A `thesauri` skill for project packages: the shape of a SKOS taxonomy that resources are categorized by, who maintains it (taxonomy editor, external term library, seed), linking a standard classification without copying it, what the taxonomy editor reads and writes, icons for schemes and concepts, typing editor-made concepts on use, concept forms, where categorization links are saved, importing a term library; a concept form whose thesaurus has another master answers every `askIf…` query false
+- `package-content`: what bundling an ontology and giving it a package of its own each do, that a package id is the author's to structure beyond what the platform requires, and that an install replaces a graph under the same IRI - mint graph IRIs in the package's own namespace, compare before the first install
 
 ### Changed
 
@@ -36,6 +37,12 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 - `catalog-queries` limits "no markup datatype is honoured" to extra columns: a value column typed `sysont:Markdown` renders as markup (checked in the browser)
 - `scripts/check-offline.py` matches a checker's verdict by name, not by column width (the summary pads names to the longest checker)
 - `thesauri`: a scheme's icon shows the class it collects and a project carries one class glyph, drawn the package's way; the curated categorization graph is named by its role; a notation names its source by a link to the external concept where the classification publishes IRIs, inside the string where it does not - a typed notation shows a "?" badge and cannot be saved in the concept form
+- `package-content` says which graphs a package ships by what they hold, since an update with `install --replace` writes every graph of the manifest again: its own content ships filled and is replaced by the newest version, data its workflows rebuild ships holding only its description, and data only its users produce - including a curated categorisation the package only seeds - is not shipped at all: a workflow creates it and uninstalling leaves it; "ship every graph the package writes to" becomes "every graph the package owns"
+- `package-content` now states that the integration graph is the package's read-only root: it holds nothing but its description and imports, and neither a workflow nor a form writes into it. Intermediate integration graphs between the data and the root - a product's graph importing its components, say - may hold data of their own and stay editable
+- The skills show the marketplace's package layout: a project package keeps its graphs in `graphs/`, its project exports in `projects/` and its images in `images/` (#32)
+  - `build-projects` names `projects/<project-id>.zip` and exports into `projects/`; `shapes` wires the catalog as `graphs/shapes.ttl`
+  - `package-content` and the README say where a file goes and that a vocabulary package may stay flat; the README states the marketplace's path rule
+  - the layout is a recommendation: a package laid out otherwise still builds, and `.claude/skill-map.json` maps both `*/projects/**` and `*/build/**` to `build-projects`, so a package that has not moved keeps its reminders
 
 ### Fixed
 
