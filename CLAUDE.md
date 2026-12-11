@@ -244,6 +244,36 @@ packages it may depend on are other vocabulary packages. That case is rare
 enough to be added to `cpa-manifest.json` by hand, as the README says, rather
 than to be asked of everybody who creates a vocabulary package.
 
+### `marketplace: false` does not reshape the rest of the pipeline
+
+`marketplace: false` leaves the `publish` stage out of the generated
+`.gitlab-ci.yml` and changes nothing else: the `check` job still runs
+`task check`, which installs and uninstalls the package on the deployment the
+pipeline's connection names, and `build` still keeps its `dist/*.*` artifact.
+
+It looks as though the answer should mean "this package is internal" everywhere
+the pipeline acts. It does not, because the question asks where a package
+*publishes*, not how its content is classified. Those come apart: a package can
+be internal to an organisation and still belong on that organisation's own test
+instance, which is whose instance `CMEM_BASE_URI` names - the pipeline has no
+other. Reading a data classification out of a publishing answer would also be
+unannounced: nothing at generation time tells the author that answering `no`
+quietly changed what their CI verifies.
+
+What it would cost is concrete. `task check` is the only gate that proves the
+package installs at all, and `task check:offline` cannot stand in for it - it
+reads the shipped RDF and never contacts a store, so it misses exactly the
+install failures an install finds, including a typed literal a strict store
+refuses. Every internal package would lose that, permanently, on an inference
+about what its author meant. The build artifact is the weaker half of the same
+argument: it reaches the people who already have the repository, and the
+repository holds the same content in source form.
+
+A package that genuinely must not touch a shared instance needs a question of
+its own, asked plainly, rather than a second meaning loaded onto this one.
+Adding that question is a deliberate human decision; it is not something to
+derive from `marketplace`.
+
 ### `main` carries no commits of its own
 
 `main` is a fast-forward pointer onto `develop` and never receives a merge
