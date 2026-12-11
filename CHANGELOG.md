@@ -7,7 +7,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 ## [Unreleased]
 
-TODO: add at least one Added, Changed, Deprecated, Removed, Fixed or Security section
+### Changed
+
+- `task import` and `task check` no longer begin with the full output of every offline check. They run them with `--quiet`, which is silent on success and complete on failure: a passing run prints nothing beyond a count of the warnings worth a look (`3 warnings - run task check:offline to see them`), and a failing run prints exactly what a loud run would have, so a verdict always comes with its cause. `task check:offline` itself stays loud - it is the task you run to read the checks - and the exit code is unchanged throughout
 
 ## [1.10.0] 2026-12-11
 

@@ -20,6 +20,11 @@ vars:
   # older Corporate Memory cannot install, and a package built with it reaches
   # the marketplace as easily as any other. The GitLab pipeline runs these
   # tasks too, so this is the only place the version is pinned.
+  # check:offline is loud by hand - it is the task you run to read the checks. task import
+  # and task check call it with --quiet, where the checks are a gate rather than a report: a
+  # passing run then says nothing beyond a count of warnings, and a failing one still prints
+  # everything. Declared here rather than on the task, so that the call can override it.
+  CHECK_OFFLINE_FLAGS: ''
   CMEMC_VERSION: 26.2.1
   # Set CMEMC in .env to run another cmemc on purpose, e.g. `CMEMC=cmemc` for
   # the installed one while testing a cmemc change. The default is expanded by
@@ -60,6 +65,7 @@ tasks:
         msg: "The tasks run a pinned cmemc release through uv. Install it: https://docs.astral.sh/uv/"
     cmds:
       - task: check:offline
+        vars: {CHECK_OFFLINE_FLAGS: '--quiet'}
       - task: build
       - '{{.CMEMC}} package install --replace --input {{.DIST_DIR}}/{{.PACKAGE_ID}}-{{.PACKAGE_VERSION}}.cpa'
       - '{{.CMEMC}} package uninstall {{.PACKAGE_ID}}'
@@ -88,7 +94,7 @@ tasks:
       - sh: command -v uv
         msg: "The checks in bin/ run through uv (PEP 723 scripts). Install it: https://docs.astral.sh/uv/"
     cmds:
-      - bin/check_all.py {{.PACKAGE_DIR}}
+      - bin/check_all.py {{.PACKAGE_DIR}} {{.CHECK_OFFLINE_FLAGS}}
 
   icons:
     desc: Write the property icons the project maps in icons/property-icons.json into the vocabulary
@@ -138,6 +144,7 @@ tasks:
       - *cmemc_runner
     cmds:
       - task: check:offline
+        vars: {CHECK_OFFLINE_FLAGS: '--quiet'}
       - task: delete
       - '{{.CMEMC}} package install --input {{.PACKAGE_DIR}}'
 
