@@ -1,0 +1,16 @@
+# Planted for check_all.py: two typed literals every parser accepts and a strict store
+# refuses (issue #54). This file declares no shape and no vocabulary term on purpose - the
+# carrier in the field was a change-set graph, which classify() skips.
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix example: <https://example.org/vocab/> .
+
+<https://example.org/changes/add/0>
+  # rdflib computes ill_typed for this and nothing used to read it
+  example:playedOn "2026-13-45"^^xsd:date .
+
+<https://example.org/changes/add/1>
+  # rdflib has no converter for xsd:anyURI, so this needs a lexical check of its own:
+  # a trailing space inside the fragment, as a user typed it
+  rdf:object "https://example.org/vault/#detail/abc-def "^^xsd:anyURI .

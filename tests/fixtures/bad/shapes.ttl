@@ -16,7 +16,19 @@ shapes:Band-NodeShape a shacl:NodeShape ;
   shacl:targetClass example:Band ;
   rdfs:label "Band node shape"@en ;
   # check_dangling: shapes:Band-missing is defined nowhere in this catalog.
-  shacl:property shapes:Band-bandName, shapes:Band-gigs, shapes:Band-bookedAtClub, shapes:Band-bookedAtFestival, shapes:Band-missing .
+  shacl:property shapes:Band-bandName, shapes:Band-gigs, shapes:Band-bookedAtClub,
+    shapes:Band-bookedAtFestival, shapes:Band-missing, shapes:Band-tributeToRequired .
+
+# check_paths: a *required* row over a property declared on a subclass of the target.
+# shacl:minCount demands a value from every Band, and a Band that is no TributeBand
+# cannot have one. The optional form of the same row is a warning (#61).
+shapes:Band-tributeToRequired a shacl:PropertyShape ;
+  rdfs:label "Band: Tribute to property shape"@en ;
+  shacl:name "Tribute to"@en ;
+  shacl:path example:tributeTo ;
+  shacl:minCount 1 ;
+  shacl:nodeKind shacl:Literal ;
+  shacl:order 30 .
 
 # check_paths: a path pointing at the wrong end - example:playedAt has
 # rdfs:domain example:Band, so it cannot be reached forwards from a Gig.

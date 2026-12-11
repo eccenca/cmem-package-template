@@ -99,8 +99,26 @@ FAULTS = [
 ]
 
 
+def is_vocabulary_package():
+    """True when this case was rendered as a vocabulary package.
+
+    The build-project tasks and their scripts are not rendered for one (issue #52), so a
+    check that drives them has nothing to do rather than something to report.
+    """
+    answers = Path(".copier-answers.yml")
+    if not answers.is_file():
+        return False
+    for line in answers.read_text(encoding="utf-8").splitlines():
+        if line.startswith("package_type:"):
+            return line.split(":", 1)[1].strip().strip("\"'") == "vocabulary"
+    return False
+
+
 def main():
     if not SCRIPT.is_file():
+        if is_vocabulary_package():
+            print("check-task-tags: skipped (a vocabulary package ships no build project)")
+            return
         fail(f"{SCRIPT} does not exist - the template did not ship it")
     tags = load()
     with tempfile.TemporaryDirectory() as tmp:

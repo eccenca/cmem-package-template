@@ -27,6 +27,15 @@ ALWAYS = ("template-feedback", "package-content", "vocabulary")
 # ontology graph and an icon, so a build project, a shape catalog and the
 # queries inside one are things it will never have. They are dropped by a
 # conditional directory name.
+# Files that serve the build-project skills only. A vocabulary package holds one graph file
+# and no project, so a task working on projects/ or task-tags.json would point it at
+# something it cannot have (issue #52).
+PROJECT_ONLY_FILES = (
+    Path("Taskfile.build-projects.yaml"),
+    Path("bin") / "layout_workflows.py",
+    Path("bin") / "task_tags.py",
+)
+
 PROJECT_ONLY = ("build-projects", "workflows", "shapes", "catalog-queries", "thesauri")
 
 SKILLS = Path(".claude") / "skills"
@@ -103,6 +112,22 @@ def check_hook_agrees() -> None:
         )
 
 
+def check_project_only_files(kind: str) -> None:
+    """The build-project tasks and their scripts ship to project packages only."""
+    for path in PROJECT_ONLY_FILES:
+        if kind == "vocabulary":
+            if path.exists():
+                fail(f"{path} shipped into a vocabulary package")
+        elif not path.is_file():
+            fail(f"{path} is missing from a project package")
+    if kind == "vocabulary":
+        return
+    # The main Taskfile has to pull the extra file in, or its tasks reach nobody.
+    taskfile = Path("Taskfile.yaml").read_text()
+    if "Taskfile.build-projects.yaml" not in taskfile:
+        fail("Taskfile.yaml does not include Taskfile.build-projects.yaml")
+
+
 def main() -> None:
     """Check the skills this package should and should not have."""
     if not SKILLS.is_dir():
@@ -121,6 +146,7 @@ def main() -> None:
             check_skill(name)
 
     check_hook_agrees()
+    check_project_only_files(kind)
 
     expected = set(ALWAYS) | (set() if kind == "vocabulary" else set(PROJECT_ONLY))
     found = {d.name for d in SKILLS.iterdir() if d.is_dir()}

@@ -20,7 +20,9 @@ convention is assumed:
 * a **vocabulary** declares an owl:Class or an owl:*Property.
 
 A graph-description-only file — a data or integration graph shipped holding just its own
-metadata — matches neither and is skipped.
+metadata — matches neither and is skipped. Its typed literals are still checked: every
+.ttl is parsed here, and a change-set or versioning graph is exactly where a typo a user
+saved once lives on.
 
 Every check here is driven by a shape catalog, so a package holding none — a vocabulary
 package, or one whose catalog is not written yet — passes with a note. This runs as a build
@@ -45,12 +47,13 @@ stands for a graph it never writes, overlapping staging, and datasets nothing us
 Exits non-zero if any check fails.
 """
 
+import re
 import subprocess
 import sys
 from pathlib import Path
 
-from rdflib import Graph
-from rdflib.namespace import OWL, RDF, Namespace
+from rdflib import Graph, Literal
+from rdflib.namespace import OWL, RDF, XSD, Namespace
 
 SH = Namespace("http://www.w3.org/ns/shacl#")
 SHUI = Namespace("https://vocab.eccenca.com/shui/")
@@ -67,23 +70,53 @@ SHAPE_MARKERS = (SH.NodeShape, SH.PropertyShape, SHUI.ShapeCatalog,
 VOCAB_MARKERS = (OWL.Class, OWL.ObjectProperty, OWL.DatatypeProperty, RDF.Property)
 
 
+# Characters no IRI may carry. rdflib has no value converter for xsd:anyURI, so every lexical
+# form passes its own ill_typed check - and a strict store rejects the whole graph over one of
+# them. A trailing space inside a fragment is the usual case: a user typo, captured in an
+# exported graph where it stays forever.
+NOT_IN_AN_IRI = re.compile(r'[\s<>"{}|\\^`\x00-\x20]')
+
+
+def bad_literals(graph):
+    """Typed literals a strict store will refuse, as "subject predicate lexical" lines.
+
+    Two kinds. rdflib already computes `ill_typed` for the datatypes it converts, and nothing
+    read it, so a planted "2026-13-45"^^xsd:date passed. And xsd:anyURI, which rdflib does not
+    convert at all, gets a lexical check of its own. GraphDB stores either verbatim and
+    Tentris rejects the graph, so whether the package installs depends on the deployment.
+    """
+    found = []
+    for subject, predicate, obj in graph:
+        if not isinstance(obj, Literal) or obj.datatype is None:
+            continue
+        if obj.ill_typed:
+            reason = f"not a valid {obj.datatype.split('#')[-1]}"
+        elif obj.datatype == XSD.anyURI and NOT_IN_AN_IRI.search(str(obj)):
+            reason = "xsd:anyURI holding a character no IRI may carry"
+        else:
+            continue
+        found.append(f"{subject} {predicate} \"{obj}\" - {reason}")
+    return found
+
+
 def classify(path):
-    """"shapes", "vocab", "both" or None, from what the file actually declares."""
+    """("shapes" | "vocab" | "both" | None | "unparseable: …", the bad literals of the file)."""
     graph = Graph()
     try:
         graph.parse(path, format="turtle")
     except Exception as error:  # noqa: BLE001 - a broken file is a finding, not a crash
-        return f"unparseable: {error}"
+        return f"unparseable: {error}", []
+    bad = bad_literals(graph)
     types = set(graph.objects(None, RDF.type))
     is_shapes = bool(types & set(SHAPE_MARKERS))
     is_vocab = bool(types & set(VOCAB_MARKERS))
     if is_shapes and is_vocab:
-        return "both"
+        return "both", bad
     if is_shapes:
-        return "shapes"
+        return "shapes", bad
     if is_vocab:
-        return "vocab"
-    return None
+        return "vocab", bad
+    return None, bad
 
 
 def run(script, files, quiet):
@@ -170,9 +203,10 @@ def check(directory, quiet=False):
         return passed_early(extra, "no .ttl file here, so there is nothing to check")
 
     shapes, vocab, skipped, unparseable = [], [], [], []
+    refused = []
     print(f"{root}")
     for path in turtle:
-        kind = classify(path)
+        kind, bad = classify(path)
         print(f"  {path.relative_to(root)}: {kind or 'no shapes or vocabulary terms — skipped'}")
         if kind in ("shapes", "both"):
             shapes.append(path)
@@ -182,6 +216,8 @@ def check(directory, quiet=False):
             skipped.append(path)
         if kind and kind.startswith("unparseable"):
             unparseable.append(path)
+        for note in bad:
+            refused.append((path, note))
 
     # A file no parser accepts is a certain install failure that `package
     # build` does not catch - it checks the manifest against the directory and
@@ -193,6 +229,17 @@ def check(directory, quiet=False):
         names = ", ".join(str(p.relative_to(root)) for p in unparseable)
         print(f"FAIL: {len(unparseable)} file(s) no parser accepts: {names}")
         return 1
+
+    # A typed literal every parser accepts and a strict store refuses is a certain install
+    # failure on that store, and the store's own error names a line number in the body it
+    # received, not a file or a subject. It joins the other checks rather than returning here,
+    # so one run still reports everything it can - the file parses, so there is more to say.
+    if refused:
+        print()
+        print(f"FAIL: {len(refused)} typed literal(s) a strict store will refuse")
+        for path, note in refused:
+            print(f"  !! {path.relative_to(root)}: {note}")
+    extra.append(("typed literals", 1 if refused else 0))
 
     # The icon check needs only the vocabulary, so it runs for a vocabulary
     # package too, before the shape-catalog checks below.

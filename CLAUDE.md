@@ -63,7 +63,7 @@ The two pipelines still install their other tools differently, so a dependency t
 - `src/DOCUMENTATION.md` → shipped *inside* the package and shown in the marketplace frontend. `src/{{ package_id }}/README.md` is a symlink to it (`_preserve_symlinks: true` in `copier.yaml`); `LICENSE` and `CHANGELOG.md` are symlinked into the package dir the same way. Marketplace-facing prose belongs in `DOCUMENTATION.md`, not `README.md.jinja`.
 - `src/{{ package_id }}/cpa-manifest.json.jinja` builds the manifest: `python_dependencies` become `dependency_type: python-package` entries, `vocab_dependencies` become `marketplace-package` entries, and `register_as_vocabulary` is true only when `package_type == 'vocabulary'`.
 - `src/.gitlab-ci.yml.jinja` is Jinja-rendered rather than copied verbatim, because the `marketplace` answer gates the `publish` stage entry and the `publish` job — an internal package gets a pipeline with no trace of publishing. Literal `{{` or `{%` in that file now needs escaping.
-- `src/Taskfile.yaml` reads `dotenv: ['.copier-answers.env', '.env']` — `package_dir` / `package_id` come from `.copier-answers.env.jinja`, not from Jinja substitution into the Taskfile. Users extend it via an optional `TaskfileCustom.yaml` (included with `flatten: true`); the generated Taskfile itself is marked not-to-be-edited.
+- `src/Taskfile.yaml` reads `dotenv: ['.copier-answers.env', '.env']` — `package_dir` / `package_id` come from `.copier-answers.env.jinja`, not from Jinja substitution into the Taskfile. Users extend it via an optional `TaskfileCustom.yaml` (included with `flatten: true`); the generated Taskfile itself is marked not-to-be-edited. The build-project tasks (`layout`, `layout:check`, `tags`, `tags:check`) sit in a second, also `flatten`ed include, `src/{% if package_type != 'vocabulary' %}Taskfile.build-projects.yaml{% endif %}`, because a vocabulary package has no project to lay out or tag and the Taskfile is copied verbatim, so only a conditional *filename* can drop them. Task refuses a `dotenv:` in an included file, so that one has none and relies on the main Taskfile's.
 - `src/{{ '.claude' }}/` ships agent support into every generated package — rules, the `template-feedback` skill, the `Stop` hook and `settings.json`. The quoted-expression directory name is deliberate; see *Feedback from generated packages*.
 - `src/bin/` ships the offline RDF checks into every generated package, as plain Python with PEP 723 inline metadata and a `#!/usr/bin/env -S uv run --script` shebang, so they need no install and no Python project in the generated repository. They are template owned — listed in the hook's `TEMPLATE_OWNED`, named in the shipped rules. `task check:offline` runs them, and both `task check` and `task import` run that first; `import` because it is the task that puts a catalog on a live instance, where a dangling reference takes the SHACL service down for every graph.
 
@@ -243,6 +243,36 @@ package cannot depend on Python packages at all, and the only marketplace
 packages it may depend on are other vocabulary packages. That case is rare
 enough to be added to `cpa-manifest.json` by hand, as the README says, rather
 than to be asked of everybody who creates a vocabulary package.
+
+### `marketplace: false` does not reshape the rest of the pipeline
+
+`marketplace: false` leaves the `publish` stage out of the generated
+`.gitlab-ci.yml` and changes nothing else: the `check` job still runs
+`task check`, which installs and uninstalls the package on the deployment the
+pipeline's connection names, and `build` still keeps its `dist/*.*` artifact.
+
+It looks as though the answer should mean "this package is internal" everywhere
+the pipeline acts. It does not, because the question asks where a package
+*publishes*, not how its content is classified. Those come apart: a package can
+be internal to an organisation and still belong on that organisation's own test
+instance, which is whose instance `CMEM_BASE_URI` names - the pipeline has no
+other. Reading a data classification out of a publishing answer would also be
+unannounced: nothing at generation time tells the author that answering `no`
+quietly changed what their CI verifies.
+
+What it would cost is concrete. `task check` is the only gate that proves the
+package installs at all, and `task check:offline` cannot stand in for it - it
+reads the shipped RDF and never contacts a store, so it misses exactly the
+install failures an install finds, including a typed literal a strict store
+refuses. Every internal package would lose that, permanently, on an inference
+about what its author meant. The build artifact is the weaker half of the same
+argument: it reaches the people who already have the repository, and the
+repository holds the same content in source form.
+
+A package that genuinely must not touch a shared instance needs a question of
+its own, asked plainly, rather than a second meaning loaded onto this one.
+Adding that question is a deliberate human decision; it is not something to
+derive from `marketplace`.
 
 ### `main` carries no commits of its own
 

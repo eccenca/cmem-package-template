@@ -63,6 +63,7 @@ TEMPLATE_OWNED = (
     ".claude/skills/vocabulary/",
     ".gitlab-ci.yml",
     "Taskfile.yaml",
+    "Taskfile.build-projects.yaml",
     "bin/",
 )
 

@@ -16,7 +16,8 @@ shapes:Band-NodeShape a shacl:NodeShape ;
   rdfs:label "Band node shape"@en ;
   rdfs:comment "A band. Add one gig per night played."@en ;
   shacl:name "Band"@en ;
-  shacl:property shapes:Band-bandName, shapes:Band-gigs, shapes:Band-bookedAtClub, shapes:Band-bookedAtFestival .
+  shacl:property shapes:Band-bandName, shapes:Band-gigs, shapes:Band-bookedAtClub,
+    shapes:Band-bookedAtFestival, shapes:Band-comment, shapes:Band-tributeTo .
 
 shapes:Band-bandName a shacl:PropertyShape ;
   rdfs:label "Band: Band name property shape"@en ;
@@ -25,6 +26,24 @@ shapes:Band-bandName a shacl:PropertyShape ;
   shacl:nodeKind shacl:Literal ;
   shacl:datatype xsd:string ;
   shacl:order 10 .
+
+# A row over a standard annotation property. rdfs:comment carries no rdfs:domain by
+# design, so this must not be reported as unjudgeable (issue #41).
+shapes:Band-comment a shacl:PropertyShape ;
+  rdfs:label "Band: Comment property shape"@en ;
+  shacl:name "Comment"@en ;
+  shacl:path rdfs:comment ;
+  shacl:nodeKind shacl:Literal ;
+  shacl:order 20 .
+
+# Optional row over a property declared on a subclass of the target class: filled for the
+# tribute bands, empty for the rest. A warning, and the good fixture still passes (#61).
+shapes:Band-tributeTo a shacl:PropertyShape ;
+  rdfs:label "Band: Tribute to property shape"@en ;
+  shacl:name "Tribute to"@en ;
+  shacl:path example:tributeTo ;
+  shacl:nodeKind shacl:Literal ;
+  shacl:order 30 .
 
 shapes:Band-gigs a shacl:PropertyShape ;
   rdfs:label "Band: Gigs property shape"@en ;
@@ -37,7 +56,9 @@ shapes:Band-gigs a shacl:PropertyShape ;
 shapes:Band-gigsQuery a shui:SparqlQuery ;
   rdfs:label "Band gigs"@en ;
   dcterms:description "Lists a band's gigs for the Gigs row of the band form. The path is the materialised example:playedAt, so the query adds no hops and the row stays editable."@en ;
-  shui:queryText """# Lists the gigs a band played.
+  shui:queryText """PREFIX example: <https://example.org/vocab/>
+
+# Lists the gigs a band played.
 #
 # ?gig: the gig the band played
 # ?graph: the graph holding the example:playedAt triple
@@ -47,7 +68,7 @@ FROM NAMED <https://example.org/data/>
 WHERE {
 
   # Reach the gigs from the band the form is rendered for, and the graph the link is stored in
-  GRAPH ?graph { <{{shuiResource}}> <https://example.org/vocab/playedAt> ?gig }
+  GRAPH ?graph { <{{shuiResource}}> example:playedAt ?gig }
 
 }""" .
 
