@@ -40,8 +40,10 @@ Otherwise read the *Package Manifest* section of the template's README:
 
 - at most **one** directory level below the package directory
 - lowercase path segments of 2-30 characters
-- only `.ttl`, `.zip` and `.png`, plus the three literal filenames `README.md`,
-  `CHANGELOG.md` and `LICENSE`
+
+Which extensions a path may carry is the schema's business and it grows - a
+fifth file kind arrived with application views. Read `manifest_schema` rather
+than a list here; the one in this skill had already drifted once.
 
 ## Where a file goes
 
@@ -54,22 +56,35 @@ out otherwise still builds, and moves when its maintainer chooses (`git mv`,
 then the `file_path` of each entry, then every script and task that names the
 old path - `task check:offline` and `task build` before and after).
 
-## The three kinds of entry, in short
+## What each kind of entry is for
 
-- **graph** - `file_type: graph` with a `graph_iri`, optional `import_into`
-  (the graphs that import *this* one - note the direction) and
-  `register_as_vocabulary`.
-- **project** - `file_type: project` with a `project_id` and a `.zip` path. The
-  repository keeps the export unzipped so it is diffable; the manifest keeps
-  naming the `.zip` and the build re-zips on the fly. See the `build-projects`
-  skill if this package has one.
-- **image** - `file_type: image` with `file_role: icon` or `marketplace`.
-- **text** - `file_type: text` with `file_role: readme`, `changelog` or
-  `license`. This is the entry the three literal filenames need, and it is easy
-  to miss because they arrive as symlinks the template already declared. If you
+The fields belong to `manifest_schema`. What that cannot tell you is which kind
+a file wants and what the repository has to do about it:
+
+- **graph** - a `.ttl`. `import_into` names the graphs that import *this* one,
+  which is the opposite direction from the one people expect.
+- **project** - a DataIntegration export. The repository keeps it unzipped so
+  it is diffable; the manifest names the `.zip` and the build re-zips on the
+  fly. See the `build-projects` skill if this package has one.
+- **view** - an Explore application view, as the JSON `cmemc admin view export`
+  writes: an array holding **exactly one** configuration whose `id` equals the
+  manifest's `view_id`, so a package cannot advertise one view and install
+  another. Install creates it after the graphs and the projects and an
+  uninstall removes it before them, and `install --merge` refuses views
+  outright - update such a package with `--replace`.
+- **image** - an icon or the marketplace picture.
+- **text** - the entry `README.md`, `CHANGELOG.md` and `LICENSE` need. Easy to
+  miss, because they arrive as symlinks the template already declared. If you
   remove and later restore a `LICENSE` - see the licence matrix below - this is
   the shape to restore it with, not a `file_role: license` invented at the top
   level.
+
+A package that still ships its view the old way - a graph holding a
+`c:WorkspaceConfiguration` with `c:json.config`, listed with
+`import_into: ["https://ns.eccenca.com/data/config/"]` - migrates by putting
+the content of `c:json.config` into `views/<view-id>.json` wrapped in a
+one-element array, then dropping the graph file and its manifest entry for a
+view entry. Needs Corporate Memory 26.2 or later on the installing instance.
 
 `register_as_vocabulary` is decided by content, not preference. It requires the
 graph to declare an `owl:Ontology` **at the graph IRI**, carrying
