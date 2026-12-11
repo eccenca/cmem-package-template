@@ -29,6 +29,7 @@ Exits non-zero with a one-line reason on the first failure.
 """
 
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -112,6 +113,44 @@ def check_graph_projection():
     if module.projects_graph("SELECT ?link WHERE { GRAPH ?graph { ?s ?p ?link } }"):
         fail("check_path_builder_queries.py counts a ?graph used only in the WHERE clause as projected")
 
+def check_task_tags():
+    """task_tags.py tags every kind of task an export holds - a dataset, a custom task and a workflow
+    as one file, a transform and a linking task as a directory of their own - and --check then finds
+    each one tagged."""
+    meta = "<MetaData><Label>{0}</Label><Tags> </Tags></MetaData>"
+    with tempfile.TemporaryDirectory() as tmpdir:
+        project = Path(tmpdir) / "package" / "projects" / "demo"
+        files = {
+            "config.xml": f"<ProjectConfig>{meta.format('demo')}</ProjectConfig>",
+            "dataset/books.xml": f"<Dataset id=\"books\">{meta.format('books')}</Dataset>",
+            "transform/books-to-library/rules.xml":
+                f"<TransformSpec>{meta.format('books to library')}<Rule>{meta.format('')}</Rule></TransformSpec>",
+            "linking/link-authors/linkSpec.xml": f"<LinkSpec>{meta.format('link authors')}</LinkSpec>",
+        }
+        for name, text in files.items():
+            (project / name).parent.mkdir(parents=True, exist_ok=True)
+            (project / name).write_text(text)
+        register = Path(tmpdir) / "task-tags.json"
+        register.write_text(json.dumps({
+            "axes": {"role": {"use": "find what a task is for", "several": True,
+                              "on": ["project", "dataset", "transform", "linking"],
+                              "values": {"demo": "example data", "source": "read by a build",
+                                         "generated": "written by a script, not edited in the UI"}}},
+            "project-tags": {"demo": ["demo"]},
+            "projects": {"demo": {"books": ["source", "demo"], "books-to-library": ["generated"],
+                                  "link-authors": ["generated"]}}}))
+        tool = [str(BIN / "task_tags.py")]
+        write = subprocess.run(tool + ["--write", str(Path(tmpdir) / "package"), str(register)],
+                               capture_output=True, text=True)
+        check = subprocess.run(tool + ["--check", str(Path(tmpdir) / "package"), str(register)],
+                               capture_output=True, text=True)
+        if write.returncode != 0 or check.returncode != 0:
+            fail(f"task_tags.py did not tag every kind of task:\n{write.stderr}{check.stderr}")
+        for name in ("transform/books-to-library/rules.xml", "linking/link-authors/linkSpec.xml"):
+            text = (project / name).read_text()
+            if "urn:silkframework:tag:generated" not in text.split("</MetaData>")[0]:
+                fail(f"task_tags.py --write left {name} untagged")
+
 
 def main():
     if not BIN.is_dir():
@@ -131,6 +170,8 @@ def main():
     for kind in ("good", "bad"):
         if not (FIXTURES / kind).is_dir():
             fail(f"fixture directory {FIXTURES / kind} is missing")
+
+    check_task_tags()
 
     code, output = run_checks(FIXTURES / "good")
     if code != 0:
