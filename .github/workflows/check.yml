@@ -46,9 +46,12 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
 
+      # uv rather than `pip install --user`: the user base's bin directory is on PATH
+      # on the ubuntu runner and not on the macOS one, where copier then is not found.
+      # `uv tool install` puts it somewhere both runners already look.
       - name: install copier
         run: |
-          python3 -m pip install --user 'copier>=9.0.0'
+          uv tool install 'copier>=9.0.0'
 
       - name: generate every test case and run the checks that need no instance
         run: |
