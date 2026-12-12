@@ -198,8 +198,11 @@ of Corporate Memory's own IRIs. Shipping the system query catalog
 - **Before the first install on an instance**, list its graphs
   (`cmemc graph list`) and compare them with the manifest's `graph_iri`s. A
   match this package did not install is somebody else's graph: take it over
-  only on purpose, after an export of it. (A guard in the template's install
-  task is issue #43.)
+  only on purpose, after an export of it. Nothing checks this for you: an
+  install writes every graph of the manifest whatever the instance holds under
+  that IRI, and the uninstall that follows deletes it. Making `cmemc package
+  install` refuse such a graph, with an explicit option to take it over, is
+  CMEM-8552.
 
 ## Exporting from an instance leaves files you must not ship
 

@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 ### Changed
 
+- `package-content` no longer promises that the template's install task will guard a graph the package did not install. That guard belongs to `cmemc`, where it covers every install rather than only the ones run through `task import`, and is tracked as CMEM-8552; the skill now says plainly that nothing checks this today and why the manual comparison before a first install matters. The old text pointed at "issue #43", which inside a generated package reads as that package's own issue 43
 - `task import` and `task check` no longer begin with the full output of every offline check. They run them with `--quiet`, which is silent on success and complete on failure: a passing run prints nothing beyond a count of the warnings worth a look (`3 warnings - run task check:offline to see them`), and a failing run prints exactly what a loud run would have, so a verdict always comes with its cause. `task check:offline` itself stays loud - it is the task you run to read the checks - and the exit code is unchanged throughout
 
 ### Fixed
