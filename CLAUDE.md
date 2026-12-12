@@ -39,7 +39,15 @@ TEST_CASE=eccenca-testing-vocab task check:validate:case    # run `task check` i
 
 Adding a `tests/<name>.yml` copier answers file automatically adds a test case — the task list is discovered with `find`, not enumerated.
 
-`task check` is the only automated check; there is no separate lint or unit-test step in CI.
+CI runs two jobs. `offline` needs no secrets and no concurrency group, generates every
+test case and runs `task check:local:cases` on `ubuntu-latest` and `macos-latest` - the
+second platform because a test that passes vacuously where the temp directory sits behind
+a symlink (the macOS default) once passed locally and failed only in CI. `check` is the
+one that needs `CMEM_BASE_URI` and `OAUTH_CLIENT_SECRET` and holds the
+`testing_environment` group. `check:validate:case` is `check:local:case` plus the live
+install, so the two cannot drift.
+
+`task check` is the only full gate; there is no separate lint or unit-test step in CI.
 
 ## Testing requires a live Corporate Memory instance
 

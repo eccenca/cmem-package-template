@@ -186,8 +186,12 @@ tasks:
     cmds:
       - cd {{.TEST_CASE}}_dir && ../scripts/check-property-icons.py
 
-  check:validate:case:
-    desc: validate a project test case
+  check:local:case:
+    desc: run every case check that needs no Corporate Memory connection
+    summary: |
+      Everything check:validate:case runs except the live install: no secrets, no
+      shared deployment, so it can run on any runner and on more than one platform.
+      check:validate:case is this plus `task check` inside the generated package.
     preconditions:
       - sh: "[[ -v TEST_CASE ]]"
         msg: >
@@ -219,6 +223,33 @@ tasks:
       - task: check:layout:case
         vars: {TEST_CASE: '{{.TEST_CASE}}'}
       - task: check:icons:case
+        vars: {TEST_CASE: '{{.TEST_CASE}}'}
+
+  check:local:cases:
+    desc: generate every test case and run the checks that need no Corporate Memory
+    deps:
+      - check:generate:cases
+    vars:
+      TEST_CASES:
+        sh: find tests -type f -name '*.yml' | sed 's/^tests\///g' | sed 's/\.yml$//g'
+    cmds:
+      - for: {var: TEST_CASES}
+        cmd: TEST_CASE={{.ITEM}} task check:local:case
+
+  check:validate:case:
+    desc: validate a project test case
+    preconditions:
+      - sh: "[[ -v TEST_CASE ]]"
+        msg: >
+          Environment needs 'TEST_CASE' variable.
+          See tests directory - all yaml files without suffix are test cases.
+      - sh: "[ -d ${TEST_CASE}_dir ]"
+        msg: >
+          Test case directory ${TEST_CASE}_dir does not exist.
+          Please use check:generate* tasks to create directories.
+    cmds:
+      # the same list, kept in one place so the secret-free job cannot drift from this one
+      - task: check:local:case
         vars: {TEST_CASE: '{{.TEST_CASE}}'}
       - cd {{.TEST_CASE}}_dir && task check
 
