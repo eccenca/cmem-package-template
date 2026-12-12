@@ -1,6 +1,6 @@
 ---
 name: template-triage
-description: Triage template-feedback issues reported from generated packages - decide each one against the deliberate decisions, implement the accepted ones in src/ with changelog entries on a feature branch, route the ones that belong to cmemc into a Jira ticket, and draft the decline text for the rest. Use when asked to triage, review or work through the template-feedback issues.
+description: Triage template-feedback issues reported from generated packages - decide each one against the deliberate decisions, implement the accepted ones in src/ with changelog entries on a feature branch, route the ones that belong to cmemc or the marketplace into a Jira ticket, and draft the decline text for the rest. Use when asked to triage, review or work through the template-feedback issues.
 ---
 
 # Triaging template feedback
@@ -61,12 +61,15 @@ Read the issue in full, then check it in this order and stop at the first hit:
    its own `Taskfile.yaml` or its own `.claude/` - not about `src/`. That is a
    real report, but it is not a change to what users receive. Handle it as
    ordinary work and drop the `template-feedback` framing.
-5. **Wrong product: this is a cmemc ticket.** Ask this of every finding whose
-   fix would wrap, guard or second-guess a `cmemc` command, and of anything
-   that would parse cmemc output to reconstruct what cmemc already knows. The
-   template can only put a guard in front of its own tasks, so a template-side
-   fix protects nobody who runs `cmemc` directly - and that is most ways a
-   package reaches an instance. See *When a finding belongs to cmemc* below.
+5. **Wrong product: this belongs to cmemc or the marketplace.** The template
+   generates packages; it does not build, install, validate or host them. Ask
+   this of every finding whose fix would wrap, guard or second-guess a `cmemc`
+   command, of anything that would parse another product's output to
+   reconstruct what that product already knows, and of anything about what a
+   manifest may declare or what a published package looks like. A template-side
+   fix reaches only packages that use the template's tasks, which is a fraction
+   of how packages are built and installed. See *When a finding belongs to
+   another product* below.
 6. Otherwise, **accept**.
 
 Weigh an accepted finding against both `package_type`s and against `marketplace`
@@ -76,55 +79,85 @@ in the shared path - vocabulary packages cannot depend on Python packages and
 may depend on other vocabulary packages only, which is why the dependency
 questions are already conditional.
 
-## When a finding belongs to cmemc
+## When a finding belongs to another product
 
-The template wraps cmemc; it does not own it. A finding about what an install,
-an export or a build *does* is usually a cmemc finding wearing template
-clothes, and implementing it here produces a weaker fix than the one that
-belongs in cmemc. Four questions decide it - any two pointing the same way is
-enough:
+The template generates package repositories. It does not build, install,
+validate or host the packages: **cmemc** does the first two, the **marketplace**
+the last two, and both embed **cmem-client**, where the manifest model itself
+lives. A finding about what any of them *does* is usually theirs wearing
+template clothes, and implementing it here produces a weaker fix.
+
+Four questions decide it - any two pointing the same way is enough:
 
 - **Whose operation is at fault?** If the damage or the gap is in what
-  `cmemc <command>` itself does, the fix belongs beside it. A template guard
-  only ever covers the template's own tasks.
+  `cmemc <command>` does, what the marketplace accepts, or what it shows, the
+  fix belongs beside that. A template guard only ever covers the template's own
+  tasks.
 - **Does the template-side fix leave the same hole by another path?** A guard
   in `task import` does nothing for a bare `cmemc package install`, a pipeline
-  that calls cmemc directly, or an install from the marketplace UI. If the
-  issue's own *Not in scope* section already concedes this, that is the answer.
-- **Would the template have to reconstruct what cmemc already has?** Shelling
-  out and parsing `cmemc ... --raw` to rebuild state cmemc holds in memory is
-  the signal. It also couples the template to output formats it does not
-  control.
+  calling cmemc directly, or an install from the marketplace UI. If the issue's
+  own *Not in scope* section already concedes this, that is the answer.
+- **Would the template have to reconstruct what the other product already
+  has?** Shelling out and parsing `--raw` output to rebuild state cmemc holds
+  in memory, or restating a schema the marketplace publishes, is the signal. It
+  also couples the template to things it does not control.
 - **Does it become dead weight?** Anything shipped here reaches every package
   on its next `copier update`, and has to be removed from every package once
-  cmemc does it properly - a `copier update` conflict per package, for a
-  workaround that was always second best.
+  the owning product does it properly - a `copier update` conflict per package,
+  for a workaround that was always second best.
 
-Read the cmemc sources before deciding, rather than assuming. They are a
-sibling checkout (`cmemc`, with `cmem-client` as a submodule), and the
-questions above are answerable from them: whether a guard of this shape already
-exists, what it is called, and what state is already loaded where the fix would
-go.
+### Which product
+
+- **cmemc** - what a command does: building an archive, installing and
+  uninstalling, exporting, publishing, the guards and output around those.
+  Sources: the `cmemc` checkout, with `cmem-client` as a submodule.
+  *Worked example:* #43, an install overwriting a graph the package does not
+  own, became CMEM-8552.
+- **the marketplace** - what a package may declare and what becomes of it once
+  published: the manifest schema and its validation, the path rules, the
+  licence identifier list, the authoring guide the skills defer to
+  (`package_build_guide`), and what the frontend renders from
+  `DOCUMENTATION.md`. Sources: the `eccenca-marketplace` checkout, a FastAPI
+  registry serving a React frontend, also with `cmem-client` as a submodule.
+- **cmem-client** - the manifest model both of them embed (`ValidManifest`, the
+  `*FileSpec` classes and their validation). A change here surfaces in cmemc
+  *and* the marketplace, so say so in the ticket rather than naming one of
+  them; a reader who only patches cmemc will leave the registry disagreeing
+  with it.
+
+A manifest finding is the one that most often looks like a template bug,
+because the skills describe the manifest. Separate the two: if the skill
+*restates* something the schema owns and has drifted from it, that is the
+template's to fix, by removing the restatement - see the rule in `CLAUDE.md`
+that the skills never restate the manifest field reference, and #62, where the
+cure was deleting a list of allowed extensions rather than updating it. If the
+schema itself is missing something, that is the marketplace's.
+
+Read the other product's sources before deciding, rather than assuming. Both
+are sibling checkouts, and the questions above are answerable from them:
+whether a guard of this shape already exists, what it is called, and what state
+is already loaded where the fix would go.
 
 **Routing it is not declining it.** Write no *Deliberate decisions* entry: the
 decision is about *where* the fix lives, not that the finding is wrong, and an
 entry there would stop a future sweep reconsidering something that is merely
 waiting on another team. Instead:
 
-1. Draft the cmemc ticket with the `jira-ticket` skill, grounded in the cmemc
+1. Draft the ticket with the `jira-ticket` skill, grounded in that product's
    sources, and give it to the user to file - this repository has no Jira
-   access. Name the template issue in it, so the two can be found from each
-   other.
+   access. All three live in the same Jira project (`CMEM-`). Name the template
+   issue in it, so the two can be found from each other.
 2. **Keep the template issue open** as the tracker, and comment on it with the
    ticket key once the user reports it, saying why it moved and what the
    template still does.
 3. **Check what the template half is.** These findings usually split: the
-   mechanism goes to cmemc, the guidance stays. If a skill already tells
-   authors to do the thing by hand, that half may be shipped already - say so
-   rather than leaving the issue reading as untouched.
+   mechanism goes to the other product, the guidance stays. If a skill already
+   tells authors to do the thing by hand, that half may be shipped already -
+   say so rather than leaving the issue reading as untouched.
 4. **Correct any payload text that promised the template would do it.** A skill
    saying "a guard in the template's install task is issue #NN" becomes wrong
-   the moment the guard moves, and that sentence ships to every package.
+   the moment the guard moves, and that sentence ships to every package - where
+   a bare `#NN` reads as that package's own issue anyway.
 
 ## Implement an accepted finding
 
@@ -202,5 +235,5 @@ while writing one entry at a time and obvious once the section is read end to
 end. Condense it in its own commit.
 
 Then summarise: what was accepted and implemented, what was declined and where
-the reasoning now lives, what was routed to cmemc and under which ticket, and
+the reasoning now lives, what was routed to another product and under which ticket, and
 what still needs a human decision.

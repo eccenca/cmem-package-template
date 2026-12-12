@@ -105,14 +105,23 @@ generated package. Accepted findings become one commit each in `src/` with a
 changelog entry; declined ones become an entry in *Deliberate decisions*, which
 is what stops them coming back.
 
-There is a third outcome: a finding whose fix belongs to **cmemc** rather than
-to the template. The template wraps cmemc and can only guard its own tasks, so a
-guard built here protects nobody who runs `cmemc` directly - and it has to be
-removed from every package once cmemc does it properly. Such a finding becomes a
-Jira ticket drafted against the sibling `cmemc` checkout, the issue stays open as
-the tracker, and *no* entry goes into *Deliberate decisions*: the decision is
-about where the fix lives, not that the finding is wrong. #43 and CMEM-8552 are
-the worked example.
+There is a third outcome: a finding whose fix belongs to another product. The
+template generates package repositories but does not build, install, validate or
+host the packages — **cmemc** does the first two, the **marketplace** the last
+two, and both embed **cmem-client**, where the manifest model lives, so a change
+there surfaces in both. A fix built here reaches only packages that use the
+template's tasks, and has to be removed from every one of them once the owning
+product does it properly. Such a finding becomes a Jira ticket drafted against
+that product's sibling checkout, the issue stays open as the tracker, and *no*
+entry goes into *Deliberate decisions*: the decision is about where the fix
+lives, not that the finding is wrong. #43 and CMEM-8552 are the worked example.
+
+A manifest finding is the one that most often looks like a template bug, because
+the skills describe the manifest. If a skill *restates* something the schema owns
+and has drifted from it, that is the template's to fix by removing the
+restatement — #62, where the cure was deleting a list of allowed extensions
+rather than updating it. If the schema itself is missing something, that is the
+marketplace's.
 
 ## Skills shipped into generated packages
 
