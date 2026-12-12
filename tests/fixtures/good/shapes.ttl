@@ -6,6 +6,7 @@
 @prefix shui:     <https://vocab.eccenca.com/shui/> .
 @prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
 @prefix example:  <https://example.org/vocab/> .
+@prefix cmem-shapes: <https://vocab.eccenca.com/shacl/> .
 @prefix shapes:   <https://example.org/shapes/> .
 
 <https://example.org/shapes/> a shui:ShapeCatalog ;
@@ -17,7 +18,8 @@ shapes:Band-NodeShape a shacl:NodeShape ;
   rdfs:comment "A band. Add one gig per night played."@en ;
   shacl:name "Band"@en ;
   shacl:property shapes:Band-bandName, shapes:Band-gigs, shapes:Band-bookedAtClub,
-    shapes:Band-bookedAtFestival, shapes:Band-comment, shapes:Band-tributeTo .
+    shapes:Band-bookedAtFestival, shapes:Band-comment, shapes:Band-tributeTo,
+    cmem-shapes:GraphLabel .
 
 shapes:Band-bandName a shacl:PropertyShape ;
   rdfs:label "Band: Band name property shape"@en ;
@@ -106,7 +108,6 @@ WHERE {
 # system node shape and puts it in a system group. Both are defined in Corporate Memory's bootstrap
 # catalog, not here, so neither is dangling - binding a prefix to that namespace must not make it
 # the catalog's own.
-@prefix cmem-shapes: <https://vocab.eccenca.com/shacl/> .
 
 cmem-shapes:OwlObjectPropertyNodeShape shacl:property shapes:ObjectProperty-seeAlso .
 
