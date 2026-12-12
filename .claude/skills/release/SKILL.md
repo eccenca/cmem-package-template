@@ -289,6 +289,19 @@ and the issues are already closed and the query returns nothing. A still-open
 issue on that list after the push is worth a look: its closing keyword was in a
 pull request body rather than a commit subject, where it does nothing.
 
+Then take the label off each of them, now that the wait is over:
+
+```bash
+gh issue edit <issue> --remove-label awaiting-release
+```
+
+`awaiting-release` is a state, not a category. Left on, it accumulates on every
+issue this project ever fixed, and within a few releases matches most of the
+closed backlog - which costs the label the only thing it was for. The record of
+why the issue stayed open is in the changelog entry and the commit, not in the
+label. These are API calls rather than pushes, so they do not queue a CI run and
+cannot evict anything from the `testing_environment` group.
+
 ## Known caveat
 
 The tagged commit is not byte-identical to the commit CI verified in step 1 — it

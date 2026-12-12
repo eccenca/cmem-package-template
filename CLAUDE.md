@@ -106,10 +106,12 @@ changelog entry; declined ones become an entry in *Deliberate decisions*, which
 is what stops them coming back.
 
 There is a third outcome: a finding whose fix belongs to another product. The
-template generates package repositories but does not build, install, validate or
-host the packages — **cmemc** does the first two, the **marketplace** the last
-two, and both embed **cmem-client**, where the manifest model lives, so a change
-there surfaces in both. A fix built here reaches only packages that use the
+template generates package repositories but does not build, install, validate,
+host or run the packages — **cmemc** builds and installs, the **marketplace**
+validates and hosts, and Corporate Memory itself runs what a package ships, as
+**Build** (projects, workflows, transformations) and **Explore** (graphs, views,
+forms). cmemc and the marketplace both embed **cmem-client**, where the manifest
+model lives, so a change there surfaces in both. A fix built here reaches only packages that use the
 template's tasks, and has to be removed from every one of them once the owning
 product does it properly. Such a finding becomes a Jira ticket drafted against
 that product's sibling checkout, the issue stays open as the tracker, and *no*
