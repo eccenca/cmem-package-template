@@ -231,7 +231,8 @@ workflow XML); `task layout:check` reports a workflow that departs from the
 layout without changing it. Neither runs in `check:offline` and `task export`
 calls neither: run `task layout` after an export in which nodes were moved, and
 review the diff - a deliberate arrangement is yours to keep. A package that
-wants the layout as a gate adds `task: layout:check` to its `check:custom`.
+wants the layout as a gate sets `AFTER_CHECK_OFFLINE_TASKS: layout:check` in its
+`TaskfileCustom.yaml`, which `check:offline` runs after its own checks.
 
 - **x = order**: column = longest path over data, config and dependency edges,
   so every edge points right, on a fixed grid of columns and rows (the

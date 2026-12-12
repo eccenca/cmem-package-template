@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 ## [Unreleased]
 
+### Added
+
+- A package can hang its own offline checks off `task check:offline` without editing it: name them in `AFTER_CHECK_OFFLINE_TASKS`, a space separated list of task names, from the package's own `TaskfileCustom.yaml`. They run after the template's checks, so a failure of those is never hidden behind one of yours, and a hooked task that fails fails the gate - and with it `task import` and `task check`. Until now the only way was to edit `check:offline` in the generated `Taskfile.yaml`, a task the template owns, so every `copier update` touching it conflicted. The `build-projects` and `workflows` guidance for `task layout:check` and `task tags:check` names the variable instead of the `check:custom` that never existed
+
 ### Changed
 
 - `task import` and `task check` no longer begin with the full output of every offline check. They run them with `--quiet`, which is silent on success and complete on failure: a passing run prints nothing beyond a count of the warnings worth a look (`3 warnings - run task check:offline to see them`), and a failing run prints exactly what a loud run would have, so a verdict always comes with its cause. `task check:offline` itself stays loud - it is the task you run to read the checks - and the exit code is unchanged throughout
