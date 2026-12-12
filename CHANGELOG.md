@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 ## [Unreleased]
 
+### Added
+
+- A package keeps local copies out of every skill reminder with a top-level `"exclude"` in its own `.claude/skill-map.custom.json`: a list of globs that takes a file out of *every* rule, the template's included. Gitignored exports and backups of a package's own graphs used to trigger a `vocabulary` or `shapes` reminder on every look, and nothing could stop it - a per-rule `exclude` works inside one rule, and the rules that matched belong to the template. `task check:offline` validates the new key
+
 ### Fixed
 
 - A generated package's checks and hooks work on Alpine and other busybox systems. Every shipped script carries the PEP 723 shebang `#!/usr/bin/env -S uv run --script`, busybox `env` has no `-S`, and running a script by path there dies with env's usage message instead: `task check:offline` failed, and in the Claude Code hooks the trailing `|| true` turned it into silence, so the reminders went missing with nothing to show for it. The generated `Taskfile.yaml`, `Taskfile.build-projects.yaml`, `.claude/settings.json` and `bin/check_all.py` now all invoke scripts as `uv run --script <path>`, which behaves identically where `env -S` works. The shebangs and the executable bit stay, but nothing depends on them any more

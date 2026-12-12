@@ -23,7 +23,8 @@ Silent when the map is fine or absent; on a problem it prints each one and exits
 Checked: the file is JSON with a "rules" list; each rule names a skill, and "paths",
 "content" and "exclude" are lists of strings; each content pattern is a regular
 expression; each named skill exists in .claude/skills/ (a rule for a skill the project
-does not have reminds of nothing).
+does not have reminds of nothing); and the optional top-level "exclude", which takes a
+file out of every rule including the template's, is a list of globs.
 """
 
 import json
@@ -48,6 +49,9 @@ def problems(root: Path, relative: Path = CUSTOM_MAP, require_skill: bool = True
     if not isinstance(rules, list):
         return [f'{relative} must be an object with a "rules" list']
     found = []
+    excluded = data.get("exclude", [])
+    if not isinstance(excluded, list) or not all(isinstance(g, str) for g in excluded):
+        found.append(f'{relative}: the top-level "exclude" must be a list of glob strings')
     for number, rule in enumerate(rules, 1):
         where = f"{relative} rule {number}"
         if not isinstance(rule, dict) or not isinstance(rule.get("skill"), str) or not rule["skill"]:

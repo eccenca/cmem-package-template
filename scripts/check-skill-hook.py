@@ -137,6 +137,22 @@ def check_edits(tmpdir: str) -> None:
     case.write("my-pkg/header-only.ttl", ONTOLOGY_HEADER)
     expect("vocabulary" not in context(case.edit("my-pkg/header-only.ttl", text=ONTOLOGY_HEADER)),
            "reminded of vocabulary on a .ttl that only declares an owl:Ontology header")
+    # A top-level exclude in the project's own map takes a file out of every rule, the
+    # template's included - which a per-rule exclude cannot do, since the template owns
+    # those rules (issue #22).
+    case.write("my-pkg/backup/library.ttl", VOCAB)
+    expect("vocabulary" in context(case.edit("my-pkg/backup/library.ttl", text=VOCAB)),
+           "a vocabulary under backup/ was not reminded of before the exclude was set")
+    (case.root / ".claude" / "skill-map.custom.json").write_text(
+        '{"exclude": ["*/backup/**"], "rules": []}')
+    try:
+        expect("vocabulary" not in context(case.edit("my-pkg/backup/library.ttl", text=VOCAB)),
+               "a top-level exclude did not take the file out of the template's own rule")
+        expect("vocabulary" in context(case.edit("my-pkg/data.ttl")),
+               "a top-level exclude silenced a file it does not match")
+    finally:
+        (case.root / ".claude" / "skill-map.custom.json").unlink()
+
     # The marketplace layout (#32) and the older build/ folder both reach build-projects.
     if (case.root / ".claude" / "skills" / "build-projects").is_dir():
         for export in ("my-pkg/projects/demo/config.xml", "my-pkg/build/demo/config.xml"):
