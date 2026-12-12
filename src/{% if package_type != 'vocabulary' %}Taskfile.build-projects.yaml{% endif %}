@@ -37,7 +37,7 @@ tasks:
     summary: |
       The same layout as task layout, without writing: exits non-zero and names
       each workflow whose positions differ. A package that wants the layout as a
-      gate adds this task to its check:custom.
+      gate names it in AFTER_CHECK_OFFLINE_TASKS, in its TaskfileCustom.yaml.
     preconditions:
       - sh: command -v uv
         msg: "bin/layout_workflows.py runs through uv (PEP 723). Install it: https://docs.astral.sh/uv/"
@@ -66,7 +66,8 @@ tasks:
     summary: |
       Writes nothing. Tags are a set, so an export that only reorders them
       passes. Passes with a note when the package has no task-tags.json. A
-      package that wants it as a gate adds this task to its check:custom.
+      package that wants it as a gate names it in AFTER_CHECK_OFFLINE_TASKS, in its
+      TaskfileCustom.yaml.
     preconditions:
       - sh: command -v uv
         msg: "bin/task_tags.py runs through uv (PEP 723). Install it: https://docs.astral.sh/uv/"

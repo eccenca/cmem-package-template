@@ -19,7 +19,7 @@ lane of what it writes. Within a lane, rows are permuted to minimise edge crossi
 survives is one the rules cannot avoid. --check reports avoidable differences and exits 1.
 A sticky note anchors to the node nearest it on the old canvas, so one pass can move a note onto
 another anchor; --write repeats the layout until the canvas no longer changes, so a package whose
-check:custom runs --check passes after a single `task layout`.
+check:offline runs --check passes after a single `task layout`.
 """
 import itertools, re, sys
 from pathlib import Path

@@ -24,6 +24,16 @@ vars:
   # older Corporate Memory cannot install, and a package built with it reaches
   # the marketplace as easily as any other. The GitLab pipeline runs these
   # tasks too, so this is the only place the version is pinned.
+  # Tasks to run after the offline checks, as a space separated list of task names - a
+  # package's own gates (task layout:check, task tags:check, anything it writes itself).
+  # Set it in TaskfileCustom.yaml: Task merges global vars into one set before anything
+  # runs and an included file's value wins over this one, so nothing here has to be
+  # edited. A custom file cannot add a `deps` entry to a task defined here and redefining
+  # the task collides with it, which is why this is a variable rather than a task the
+  # package overrides. The checks run first, so a failure of theirs is never hidden by a
+  # failure of yours; the value is spliced into a shell command, so it must name tasks and
+  # nothing else.
+  AFTER_CHECK_OFFLINE_TASKS: ''
   # check:offline is loud by hand - it is the task you run to read the checks. task import
   # and task check call it with --quiet, where the checks are a gate rather than a report: a
   # passing run then says nothing beyond a count of warnings, and a failing one still prints
@@ -99,6 +109,10 @@ tasks:
         msg: "The checks in bin/ run through uv (PEP 723 scripts). Install it: https://docs.astral.sh/uv/"
     cmds:
       - bin/check_all.py {{.PACKAGE_DIR}} {{.CHECK_OFFLINE_FLAGS}}
+      # silent, so the no-op branch does not print a bare `true` on every run; the hooked
+      # tasks still echo their own commands
+      - cmd: '{{if .AFTER_CHECK_OFFLINE_TASKS}}task {{.AFTER_CHECK_OFFLINE_TASKS}}{{else}}true{{end}}'
+        silent: true
 
   icons:
     desc: Write the property icons the project maps in icons/property-icons.json into the vocabulary

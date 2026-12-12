@@ -107,6 +107,18 @@ tasks:
     cmds:
       - cd {{.TEST_CASE}}_dir && ../scripts/check-version.py
 
+  check:afterhook:case:
+    desc: assert a package can hang its own checks off check:offline without editing it
+    summary: |
+      A package names its own gates in AFTER_CHECK_OFFLINE_TASKS, from its own
+      TaskfileCustom.yaml, instead of editing the template-owned check:offline.
+      This asserts the variable is reachable from there at all - on the task
+      rather than in global vars it shadows the include and the override
+      silently does nothing - and that the hooked tasks run after the checks
+      and can fail the gate.
+    cmds:
+      - cd {{.TEST_CASE}}_dir && ../scripts/check-after-hook.py
+
   check:offline:case:
     desc: assert the offline RDF checkers a generated package ships still bite
     summary: |
@@ -193,6 +205,8 @@ tasks:
       - task: check:skills:case
         vars: {TEST_CASE: '{{.TEST_CASE}}'}
       - task: check:offline:case
+        vars: {TEST_CASE: '{{.TEST_CASE}}'}
+      - task: check:afterhook:case
         vars: {TEST_CASE: '{{.TEST_CASE}}'}
       - task: check:version:case
         vars: {TEST_CASE: '{{.TEST_CASE}}'}
