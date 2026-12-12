@@ -39,7 +39,15 @@ TEST_CASE=eccenca-testing-vocab task check:validate:case    # run `task check` i
 
 Adding a `tests/<name>.yml` copier answers file automatically adds a test case — the task list is discovered with `find`, not enumerated.
 
-`task check` is the only automated check; there is no separate lint or unit-test step in CI.
+CI runs two jobs. `offline` needs no secrets and no concurrency group, generates every
+test case and runs `task check:local:cases` on `ubuntu-latest` and `macos-latest` - the
+second platform because a test that passes vacuously where the temp directory sits behind
+a symlink (the macOS default) once passed locally and failed only in CI. `check` is the
+one that needs `CMEM_BASE_URI` and `OAUTH_CLIENT_SECRET` and holds the
+`testing_environment` group. `check:validate:case` is `check:local:case` plus the live
+install, so the two cannot drift.
+
+`task check` is the only full gate; there is no separate lint or unit-test step in CI.
 
 ## Testing requires a live Corporate Memory instance
 
@@ -156,8 +164,11 @@ the fallback, so there is no second copy to drift - the failure this repository
 already has with the cmemc pin.
 
 `check:skills:case` asserts that the right skills ship, with parseable
-frontmatter and a `name` matching the directory, and that the conditional five
-are absent from a vocabulary package. It cannot assess what a skill *says*;
+frontmatter and a `name` matching the directory, that the conditional five
+are absent from a vocabulary package, and that every skill `skill-map.json`
+names is one this package type ships - the hook skips a rule whose skill is
+missing without a word, so a rename that forgets the map takes those
+reminders away silently. It cannot assess what a skill *says*;
 that is a hand read.
 
 `check:version:case` guards the version a package derives from `git describe`: the
@@ -198,13 +209,18 @@ the package's own copy runs. It came from a personal hook that found, in one
 package, that twenty sessions had never loaded any of the shipped skills.
 `check:skillhook:case` asserts that it reminds where it should, stays quiet
 elsewhere and never decides on a tool call; whether the map covers the right
-files of a real package is a hand read. Every script runs by path through its
-`uv run --script` shebang: the shipped hooks from `settings.json`, this
-repository's test scripts from the root Taskfile, and `check:hook:case` and
-`check:skillhook:case` call the hooks by path too, so they exercise the shebang
-and the executable bit of the rendered files. uv is therefore a prerequisite for
-working in a generated package with Claude Code; CI installs it with
-`astral-sh/setup-uv`.
+files of a real package is a hand read.
+
+Every shipped script is invoked as `uv run --script <path>` - the generated
+Taskfile, `settings.json`, and `check_all.py` running each checker. The PEP 723
+shebang is `#!/usr/bin/env -S uv run --script`, and busybox `env` has no `-S`, so
+running one by path dies on Alpine with env's usage message; in the hooks the
+trailing `|| true` turned that into silence, so the reminders simply went
+missing. uv is therefore a prerequisite for working in a generated package with
+Claude Code; CI installs it with `astral-sh/setup-uv`. The shebangs and the
+executable bit stay - they still work wherever `env -S` does - but nothing
+depends on them any more, which is why `check:offline:case` now asserts that a
+checker stripped of its executable bit still runs.
 
 `task check` covers exactly one part of the feedback cycle: `check:hook:case`
 asserts that the shipped hook stays silent on a clean tree and respects
@@ -233,7 +249,7 @@ The full procedure — preflight checks, version derivation, commit and tag mess
 - `CHANGELOG.md` follows [Keep a Changelog](http://keepachangelog.com/) and [Semantic Versioning](https://semver.org/); every user-visible change gets an entry before release.
 - Generated packages ask for their licence from the marketplace's identifier list: vocabulary packages default to `CC-BY-4.0`, project packages to `Apache-2.0`. The `LICENSE` template holds those two texts and a placeholder for every other answer, which `_skip_if_exists` protects once the package has replaced it - rendering nothing instead would make copier delete the package's own text on update. `LicenseRef-scancode-unknown` renders no `LICENSE` at all.
 - `package_id` is validated by a regex in `copier.yaml`: lowercase, 2–5 hyphen-separated segments.
-- CI runs Python 3.13, while the README states Python 3.8+ as the user-facing prerequisite.
+- CI runs Python 3.13, while the README states Python 3.10+ as the user-facing prerequisite, which is also what every shipped script requires.
 
 ## Deliberate decisions — please do not re-raise these
 
@@ -300,6 +316,31 @@ A package that genuinely must not touch a shared instance needs a question of
 its own, asked plainly, rather than a second meaning loaded onto this one.
 Adding that question is a deliberate human decision; it is not something to
 derive from `marketplace`.
+
+### The skill hook's stand-down depends on `CLAUDE_PROJECT_DIR`, and should
+
+A user-level copy of `skill-check.py` (a symlink in `~/.claude/hooks`) stands
+down only where `root.resolve() == project`, with `project` taken from
+`CLAUDE_PROJECT_DIR`. That looks like a hook depending on one agent's
+environment, and like a source of duplicate reminders when the variable is
+unset and the session's working directory is a subdirectory of the package.
+
+It is neither, because the package's *own* hook is registered through the same
+variable. `settings.json` runs it as
+`uv run --script "$CLAUDE_PROJECT_DIR"/.claude/hooks/skill-check.py || true`,
+so with the variable unset that command resolves to `/.claude/hooks/…`, which
+does not exist, and `|| true` swallows it. The own copy cannot speak in exactly
+the case where the stand-down would not fire, so what arrives is one reminder,
+not two. Set to some other directory - a monorepo root above several packages -
+the own copy equally does not run, and again only the user-level copy speaks.
+
+So the two agree by construction, and the dependency is the point rather than a
+flaw: the stand-down asks "is the package's own hook the one Claude Code is
+running?", and that genuinely is a question about `CLAUDE_PROJECT_DIR`. Deciding
+it from the package root instead - say, from whether the root ships a hook file
+— would make the user-level copy stand down for a package whose own hook cannot
+run, and the session would get no reminders at all. That is a worse failure than
+the duplicate it set out to prevent, and a silent one.
 
 ### `main` carries no commits of its own
 

@@ -109,8 +109,8 @@ def rule_problem(rule: object) -> str | None:
     return None
 
 
-def read_map(path: Path, label: str) -> tuple[list[dict], list[str]]:
-    """The usable rules of one map file, and what is wrong with the rest.
+def read_map(path: Path, label: str) -> tuple[list[dict], list[str], list[str]]:
+    """The usable rules of one map file, its top-level excludes, and what is wrong with the rest.
 
     A broken rule is dropped on its own and a file that does not parse drops that file
     only, so a typo in the project's map never switches off the template's rules.
@@ -121,15 +121,19 @@ def read_map(path: Path, label: str) -> tuple[list[dict], list[str]]:
         if not isinstance(entries, list):
             raise ValueError('expected an object with a "rules" list')
     except (OSError, ValueError) as error:
-        return [], [f"{label} does not parse ({error}), so none of its rules apply"]
+        return [], [], [f"{label} does not parse ({error}), so none of its rules apply"]
     rules, errors = [], []
+    excluded = data.get("exclude", [])
+    if not isinstance(excluded, list) or not all(isinstance(g, str) for g in excluded):
+        errors.append(f'the top-level "exclude" of {label} is ignored: expected a list of strings')
+        excluded = []
     for index, rule in enumerate(entries):
         problem = rule_problem(rule)
         if problem:
             errors.append(f"rule {index + 1} of {label} is ignored: {problem}")
         else:
             rules.append(rule)
-    return rules, errors
+    return rules, excluded, errors
 
 
 class Package:
@@ -139,6 +143,10 @@ class Package:
         self.root = root
         self.rules: list[dict] = []
         self.errors: list[str] = []
+        # Globs taken out of *every* rule, the template's included. A package keeps local
+        # copies - a gitignored data/ or backup/ of its own graphs - out of the reminders
+        # without touching rules it does not own. Only the project's own map may set it.
+        self.excluded: list[str] = []
         self.fallback = False
         self.sources: list[str] = []
         maps = [(root / MAP, str(MAP)), (root / CUSTOM_MAP, str(CUSTOM_MAP))]
@@ -152,9 +160,11 @@ class Package:
         for path, label in maps:
             if path.is_file():
                 self.sources.append(label)
-                rules, errors = read_map(path, label)
+                rules, excluded, errors = read_map(path, label)
                 self.rules += rules
                 self.errors += errors
+                if label == str(CUSTOM_MAP):
+                    self.excluded += excluded
 
     def skill_file(self, skill: str) -> Path | None:
         path = self.root / SKILLS / skill / "SKILL.md"
@@ -168,8 +178,13 @@ class Package:
         on the package directory's link. ``*`` in a glob crosses ``/``, which is what
         ``exclude`` is for. A skill the package does not ship is skipped, unless the
         rules came from the user-level map, whose skills live outside the package.
+
+        A top-level ``exclude`` in the project's own map takes a file out of every rule,
+        including the template's, which per-rule ``exclude`` cannot do.
         """
         rdf = any(name.endswith(RDF_SUFFIXES) for name in names)
+        if any(fnmatch.fnmatch(n, g) for n in names for g in self.excluded):
+            return []
         skills = []
         for rule in self.rules:
             if any(fnmatch.fnmatch(n, p) for n in names for p in rule.get("exclude", [])):

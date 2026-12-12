@@ -30,7 +30,7 @@ tasks:
       - sh: command -v uv
         msg: "bin/layout_workflows.py runs through uv (PEP 723). Install it: https://docs.astral.sh/uv/"
     cmds:
-      - for p in {{.PACKAGE_DIR}}/projects/*/ {{.PACKAGE_DIR}}/build/*/; do [ -d "$p" ] || continue; bin/layout_workflows.py --write "$p" || exit 1; done
+      - for p in {{.PACKAGE_DIR}}/projects/*/ {{.PACKAGE_DIR}}/build/*/; do [ -d "$p" ] || continue; uv run --script bin/layout_workflows.py --write "$p" || exit 1; done
 
   layout:check:
     desc: Report workflows that depart from the waterfall layout
@@ -42,7 +42,7 @@ tasks:
       - sh: command -v uv
         msg: "bin/layout_workflows.py runs through uv (PEP 723). Install it: https://docs.astral.sh/uv/"
     cmds:
-      - for p in {{.PACKAGE_DIR}}/projects/*/ {{.PACKAGE_DIR}}/build/*/; do [ -d "$p" ] || continue; bin/layout_workflows.py --check "$p" || exit 1; done
+      - for p in {{.PACKAGE_DIR}}/projects/*/ {{.PACKAGE_DIR}}/build/*/; do [ -d "$p" ] || continue; uv run --script bin/layout_workflows.py --check "$p" || exit 1; done
 
   tags:
     desc: Write the tags of task-tags.json into the build projects' exports
@@ -59,7 +59,7 @@ tasks:
       - sh: command -v uv
         msg: "bin/task_tags.py runs through uv (PEP 723). Install it: https://docs.astral.sh/uv/"
     cmds:
-      - bin/task_tags.py --write {{.PACKAGE_DIR}}
+      - uv run --script bin/task_tags.py --write {{.PACKAGE_DIR}}
 
   tags:check:
     desc: Report exports whose tags differ from task-tags.json, or a register that breaks the tag axes
@@ -72,4 +72,4 @@ tasks:
       - sh: command -v uv
         msg: "bin/task_tags.py runs through uv (PEP 723). Install it: https://docs.astral.sh/uv/"
     cmds:
-      - bin/task_tags.py --check {{.PACKAGE_DIR}}
+      - uv run --script bin/task_tags.py --check {{.PACKAGE_DIR}}
