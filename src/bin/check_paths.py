@@ -46,7 +46,7 @@ import sys
 from pathlib import Path
 
 from rdflib import BNode, Graph, URIRef
-from rdflib.namespace import OWL, RDFS, Namespace
+from rdflib.namespace import OWL, RDF, RDFS, Namespace
 
 SH = Namespace("http://www.w3.org/ns/shacl#")
 SHUI = Namespace("https://vocab.eccenca.com/shui/")
@@ -111,16 +111,44 @@ def descends_from(graph, cls, target):
     return target in ancestors(graph, cls)
 
 
+def own_namespaces(graph):
+    """Namespaces this catalog defines terms in - the ones a shape of its own lives in.
+
+    The same rule `check_dangling.py` uses: a namespace counts as the catalog's own only where
+    the catalog *types* a subject in it. A property shape outside them is defined elsewhere -
+    Corporate Memory's own system catalog, most often - so the catalog cannot give it a
+    `shacl:path` and must not be asked to.
+    """
+    prefixed = {str(ns) for _, ns in graph.namespaces() if str(ns).startswith("http")}
+    own = set()
+    for subject in set(graph.subjects(RDF.type, None)):
+        if isinstance(subject, URIRef):
+            own.update(ns for ns in prefixed if str(subject).startswith(ns))
+    return own
+
+
+def defined_here(graph, shape, own):
+    """True when this shape is the catalog's own, so its rows are the catalog's to get right."""
+    return not own or any(str(shape).startswith(ns) for ns in own)
+
+
 def check(paths):
     graph = Graph()
     for path in paths:
         graph.parse(path, format="turtle")
 
-    rows = []
+    rows, external = [], []
+    own = own_namespaces(graph)
     for node_shape in sorted(graph.subjects(SH.targetClass, None), key=str):
         for target in graph.objects(node_shape, SH.targetClass):
             family = ancestors(graph, target)
             for shape in sorted(graph.objects(node_shape, SH.property), key=str):
+                if not defined_here(graph, shape, own):
+                    # A system property shape a node shape has to include - Explore's "New
+                    # graph" dialog requires `<...shacl/GraphLabel>` on every shape it offers.
+                    # Not the catalog's to define, so not the catalog's to be judged on.
+                    external.append(shape)
+                    continue
                 path = next(graph.objects(shape, SH.path), None)
                 inverse = next(graph.objects(shape, SHUI.inversePath), None)
                 inverse = inverse is not None and bool(inverse)
@@ -143,6 +171,9 @@ def check(paths):
     print(f"  {sum(1 for r in rows if r['verdict'] == 'n/a'):3} asserting absence "
           f"(shacl:maxCount 0)")
     print(f"  {len(warnings):3} warned (no domain/range declared, or declared on a subclass)")
+    if external:
+        names = ", ".join(sorted({local(s) for s in external}))
+        print(f"  {len(external):3} defined outside this catalog, not judged ({names})")
     print(f"  {len(failures):3} mismatched")
 
     if failures:

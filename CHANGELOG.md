@@ -7,7 +7,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 ## [Unreleased]
 
-TODO: add at least one Added, Changed, Deprecated, Removed, Fixed or Security section
+### Fixed
+
+- `task check:offline` no longer fails a node shape that includes one of Corporate Memory's own property shapes. Explore's *New graph* dialog requires `<https://vocab.eccenca.com/shacl/GraphLabel>` on every shape it offers, and the catalog cannot give a system shape a `shacl:path`, so `check_paths.py` reported "no shacl:path at all" for a reference `check_dangling.py` already accepted - the two checks disagreed, and the workaround was to repeat a system triple in the package. A property shape outside the namespaces the catalog defines terms in is now counted as external and named in the summary rather than judged; a row of the package's own that really has no path still fails
 
 ## [1.11.1] 2026-12-12
 
