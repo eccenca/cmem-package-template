@@ -17,7 +17,8 @@ row into one of them by what can be seen without data:
     6  computed link            a stand-in path rdfs:seeAlso on a read-only row     (anti-pattern)
     7  embedded widget          a stand-in path rdfs:value, or the header hidden     (anti-pattern)
 
-Every row, whatever its use case, **fails** when its path builder query projects no ?graph column.
+Every row, whatever its use case, **fails** when its path builder query projects no graph
+column. Either spelling counts: `?graph` and the magic-variable form `?_graph`.
 The Business Knowledge Editor resolves the relations between the resources on its canvas through
 every path builder row of their node shapes, and one row without the column makes that whole request
 fail (HTTP 500, observed on CMEM 26.2.2) - so a read-only or derived row needs it as much as an
@@ -64,10 +65,17 @@ TYPE_TEST = re.compile(r"\s(?:a|rdf:type|<http://www\.w3\.org/1999/02/22-rdf-syn
 
 
 def projects_graph(text):
-    """Tell whether the outer SELECT of a query projects ?graph (comments ignored)."""
+    """Tell whether the outer SELECT projects the graph column, either spelling (comments ignored).
+
+    Corporate Memory accepts `?graph` and `?_graph` alike - the underscore form is one of the
+    magic variables, alongside `?_linkGraph` and `?_linkWorkspace`, and the Path Builder
+    documentation names both. A catalog written with the underscore spelling is correct, and
+    insisting on the bare one failed every row it had.
+    """
     body = re.sub(r"#[^\n]*", "", text)
     clause = SELECT_CLAUSE.search(body)
-    return bool(clause) and (clause.group(1).strip() == "*" or re.search(r"\?graph\b", clause.group(1)) is not None)
+    return bool(clause) and (clause.group(1).strip() == "*"
+                             or re.search(r"\?_?graph\b", clause.group(1)) is not None)
 
 
 def local(term):
@@ -147,7 +155,7 @@ def check(paths):
                 text = query_text(graph, graph.value(shape, SHUI.valueQuery))
                 if text and not projects_graph(text):
                     failures.append(
-                        f"{local(node)} / {local(shape)}: the path builder query projects no ?graph - the "
+                        f"{local(node)} / {local(shape)}: the path builder query projects no ?graph or ?_graph - the "
                         "Business Knowledge Editor's relations fail for this node shape (echo "
                         "BIND(<{{shuiGraph}}> AS ?graph) where no stored triple underlies the value)")
                 if kind in ("6", "7"):

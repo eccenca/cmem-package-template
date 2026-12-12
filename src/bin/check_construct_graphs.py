@@ -63,6 +63,28 @@ def feeders(folder: Path) -> dict[str, set[str]]:
     return fed
 
 
+def reads_nothing(query: str) -> bool:
+    """True when the WHERE clause holds no triple pattern, so the query reads no store.
+
+    The empty group pattern matches the empty solution exactly once, so a Construct seeding
+    constant triples - a root node the rest of a graph hangs from, a marker resource, a fixed
+    classification - reads nothing at all. Naming a graph for it would scope a query with
+    nothing to scope, and leave a line a later reader has to work out the purpose of.
+    """
+    body = strip_comments(query)
+    start = re.search(r"\bWHERE\b\s*\{", body, re.IGNORECASE)
+    if not start:
+        return False
+    depth, index = 1, start.end()
+    while index < len(body) and depth:
+        if body[index] == "{":
+            depth += 1
+        elif body[index] == "}":
+            depth -= 1
+        index += 1
+    return not body[start.end():index - 1].strip()
+
+
 def check(package: Path) -> int:
     failures, notes, count = [], [], 0
     for folder in project_dirs(package):
@@ -73,6 +95,8 @@ def check(package: Path) -> int:
                 continue
             count += 1
             query = PARAM_QUERY.search(text)
+            if query and reads_nothing(query.group(1)):
+                continue        # reads no store: neither branch below has anything to say
             names = bool(query and NAMES_GRAPH.search(strip_comments(query.group(1))))
             inputs = {d for d in fed.get(path.stem, set()) if d in types}
             graph_inputs = sorted(d for d in inputs if types[d] == "eccencaDataPlatform")
