@@ -7,7 +7,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 ## [Unreleased]
 
-TODO: add at least one Added, Changed, Deprecated, Removed, Fixed or Security section
+### Fixed
+
+- `task import` and `task check` are silent again when the offline checks pass. Moving every script to `uv run --script` in 1.12.0 put two lines back into that path: Task echoing the command, and uv announcing `Installed N packages` whenever its cache is cold - a fresh clone, a CI runner, or the first run after an update. The call is now `silent` and uses `uv --quiet`, inside and out, so a passing run before an install prints nothing at all. A failing run still prints everything, a passing one with warnings still prints its one-line count, and `task check:offline` run by hand is still loud
 
 ## [1.12.0] 2026-12-12
 
