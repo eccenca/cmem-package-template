@@ -7,7 +7,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 ## [Unreleased]
 
-TODO: add at least one Added, Changed, Deprecated, Removed, Fixed or Security section
+### Fixed
+
+- `task check:offline` accepts `?_graph` as a path builder query's graph column, alongside `?graph`. Corporate Memory treats the two as the same magic variable - the Path Builder documentation names both, as it does `?_linkGraph`/`?linkGraph` - but the check matched the bare spelling only, so a catalog written with the underscore form failed on every path builder row it had, once per node shape reusing the row, each message claiming a column was missing that was in fact there. The message now names both spellings, and the `shapes` and `catalog-queries` references say the two are interchangeable
 
 ## [1.11.0] 2026-12-12
 

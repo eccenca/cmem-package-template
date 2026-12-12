@@ -11,6 +11,10 @@ Path builder queries serve seven different purposes. Each has its own shape,
 query and validation treatment; `bin/check_path_builder_queries.py` classifies
 every row into one of them and flags what fits none.
 
+The graph column is written `?graph` throughout this page. Corporate Memory
+accepts the magic-variable spelling `?_graph` equally, and so does
+`task check:offline` - see the `catalog-queries` skill, *the graph column*.
+
 | # | Use case | The query returns | The row | Plain SHACL validation | `?graph` |
 |---|---|---|---|---|---|
 | 1 | **Subclass split** | the stored values of the path whose type is one leaf class | forward, editable, several rows on one path | keep | bound to the link |

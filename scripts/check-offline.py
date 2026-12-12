@@ -113,6 +113,12 @@ def check_graph_projection():
         fail("check_path_builder_queries.py misses a ?graph bound from {{shuiGraph}} in the SELECT clause")
     if module.projects_graph("SELECT ?link WHERE { GRAPH ?graph { ?s ?p ?link } }"):
         fail("check_path_builder_queries.py counts a ?graph used only in the WHERE clause as projected")
+    # Corporate Memory accepts the magic-variable spelling too, and insisting on the bare one
+    # failed every path builder row of a catalog that had chosen it.
+    if not module.projects_graph("SELECT ?link ?_graph WHERE { GRAPH ?_graph { ?s ?p ?link } }"):
+        fail("check_path_builder_queries.py does not accept ?_graph as the graph column")
+    if module.projects_graph("SELECT ?link ?graphism WHERE { ?s ?p ?link }"):
+        fail("check_path_builder_queries.py counts a variable merely starting with graph as the column")
 
 def check_header_placement():
     """A query header counts above the PREFIX block and directly above the SELECT alike."""

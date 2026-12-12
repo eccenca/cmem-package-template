@@ -1,8 +1,15 @@
 # The `?graph` column of a path builder query
 
-**Every path builder query projects a `?graph` column** - at least the echo
+**Every path builder query projects a graph column** - at least the echo
 `(<{{shuiGraph}}> AS ?graph)` as a trailing column, added to the `GROUP BY` where
-the query aggregates. Corporate Memory uses that attribution for three things:
+the query aggregates.
+
+Two spellings carry it, and Corporate Memory accepts both: `?graph`, and the
+magic-variable form `?_graph` - the same pairing as `?_linkGraph`/`?linkGraph`
+and `?_linkWorkspace`/`?linkWorkspace`. Pick one and keep a catalog consistent;
+`task check:offline` accepts either. The rest of this page writes `?graph`.
+
+Corporate Memory uses that attribution for three things:
 
 - **The Business Knowledge Editor's relations.** The BKE resolves the relations
   between the resources on its canvas through every path builder row of their
