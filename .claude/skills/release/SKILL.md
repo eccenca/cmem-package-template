@@ -277,6 +277,18 @@ actually protect history.
 Tell the user the version, the tagged commit, and that `main`, `develop` and the
 tag are pushed. Do not create a GitHub Release.
 
+Name the issues the tag closes, which is what the `awaiting-release` label is
+for - their `fixes #NN` keywords fire only now, when the commits reach `main`:
+
+```bash
+gh issue list --state open --label awaiting-release
+```
+
+Run it **before** the push in step 6 and report the list afterwards; run after,
+and the issues are already closed and the query returns nothing. A still-open
+issue on that list after the push is worth a look: its closing keyword was in a
+pull request body rather than a commit subject, where it does nothing.
+
 ## Known caveat
 
 The tagged commit is not byte-identical to the commit CI verified in step 1 — it
