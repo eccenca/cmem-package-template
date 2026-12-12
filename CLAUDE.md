@@ -156,8 +156,11 @@ the fallback, so there is no second copy to drift - the failure this repository
 already has with the cmemc pin.
 
 `check:skills:case` asserts that the right skills ship, with parseable
-frontmatter and a `name` matching the directory, and that the conditional five
-are absent from a vocabulary package. It cannot assess what a skill *says*;
+frontmatter and a `name` matching the directory, that the conditional five
+are absent from a vocabulary package, and that every skill `skill-map.json`
+names is one this package type ships - the hook skips a rule whose skill is
+missing without a word, so a rename that forgets the map takes those
+reminders away silently. It cannot assess what a skill *says*;
 that is a hand read.
 
 `check:version:case` guards the version a package derives from `git describe`: the

@@ -112,6 +112,34 @@ def check_hook_agrees() -> None:
         )
 
 
+def check_skill_map_agrees(kind: str) -> None:
+    """Every skill the rendered skill map names is one this package type actually ships.
+
+    The hook skips a rule whose skill the package does not have, silently, so renaming or
+    dropping a skill without touching the map takes that rule's reminders away with nothing
+    to show for it. The conditional skills are the exception the other way round: the map is
+    shared, so a vocabulary package is *expected* to have rules naming skills it lacks.
+    """
+    import json
+
+    path = Path(".claude") / "skill-map.json"
+    if not path.is_file():
+        fail(f"{path} is missing from the rendered package")
+    try:
+        rules = json.loads(path.read_text(encoding="utf-8"))["rules"]
+    except (ValueError, KeyError, TypeError) as error:
+        fail(f"{path} does not parse as a map with a rules list: {error}")
+    named = {rule.get("skill") for rule in rules if isinstance(rule, dict)}
+    shipped = {d.name for d in SKILLS.iterdir() if d.is_dir()}
+    unknown = sorted(n for n in named if n not in shipped and n not in PROJECT_ONLY)
+    if unknown:
+        fail(f"{path} names skills that no package ships: {unknown}")
+    if kind != "vocabulary":
+        missing = sorted(n for n in named if n not in shipped)
+        if missing:
+            fail(f"{path} names skills a project package does not ship: {missing}")
+
+
 def check_project_only_files(kind: str) -> None:
     """The build-project tasks and their scripts ship to project packages only."""
     for path in PROJECT_ONLY_FILES:
@@ -146,6 +174,7 @@ def main() -> None:
             check_skill(name)
 
     check_hook_agrees()
+    check_skill_map_agrees(kind)
     check_project_only_files(kind)
 
     expected = set(ALWAYS) | (set() if kind == "vocabulary" else set(PROJECT_ONLY))
