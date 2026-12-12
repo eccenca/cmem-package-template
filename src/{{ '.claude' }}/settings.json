@@ -16,7 +16,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/skill-check.py || true",
+                        "command": "uv run --script \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/skill-check.py || true",
                         "timeout": 10
                     }
                 ]
@@ -27,7 +27,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/template-feedback.py || true",
+                        "command": "uv run --script \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/template-feedback.py || true",
                         "timeout": 30
                     }
                 ]

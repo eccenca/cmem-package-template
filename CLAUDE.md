@@ -198,13 +198,18 @@ the package's own copy runs. It came from a personal hook that found, in one
 package, that twenty sessions had never loaded any of the shipped skills.
 `check:skillhook:case` asserts that it reminds where it should, stays quiet
 elsewhere and never decides on a tool call; whether the map covers the right
-files of a real package is a hand read. Every script runs by path through its
-`uv run --script` shebang: the shipped hooks from `settings.json`, this
-repository's test scripts from the root Taskfile, and `check:hook:case` and
-`check:skillhook:case` call the hooks by path too, so they exercise the shebang
-and the executable bit of the rendered files. uv is therefore a prerequisite for
-working in a generated package with Claude Code; CI installs it with
-`astral-sh/setup-uv`.
+files of a real package is a hand read.
+
+Every shipped script is invoked as `uv run --script <path>` - the generated
+Taskfile, `settings.json`, and `check_all.py` running each checker. The PEP 723
+shebang is `#!/usr/bin/env -S uv run --script`, and busybox `env` has no `-S`, so
+running one by path dies on Alpine with env's usage message; in the hooks the
+trailing `|| true` turned that into silence, so the reminders simply went
+missing. uv is therefore a prerequisite for working in a generated package with
+Claude Code; CI installs it with `astral-sh/setup-uv`. The shebangs and the
+executable bit stay - they still work wherever `env -S` does - but nothing
+depends on them any more, which is why `check:offline:case` now asserts that a
+checker stripped of its executable bit still runs.
 
 `task check` covers exactly one part of the feedback cycle: `check:hook:case`
 asserts that the shipped hook stays silent on a clean tree and respects
@@ -233,7 +238,7 @@ The full procedure — preflight checks, version derivation, commit and tag mess
 - `CHANGELOG.md` follows [Keep a Changelog](http://keepachangelog.com/) and [Semantic Versioning](https://semver.org/); every user-visible change gets an entry before release.
 - Generated packages ask for their licence from the marketplace's identifier list: vocabulary packages default to `CC-BY-4.0`, project packages to `Apache-2.0`. The `LICENSE` template holds those two texts and a placeholder for every other answer, which `_skip_if_exists` protects once the package has replaced it - rendering nothing instead would make copier delete the package's own text on update. `LicenseRef-scancode-unknown` renders no `LICENSE` at all.
 - `package_id` is validated by a regex in `copier.yaml`: lowercase, 2–5 hyphen-separated segments.
-- CI runs Python 3.13, while the README states Python 3.8+ as the user-facing prerequisite.
+- CI runs Python 3.13, while the README states Python 3.10+ as the user-facing prerequisite, which is also what every shipped script requires.
 
 ## Deliberate decisions — please do not re-raise these
 

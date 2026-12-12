@@ -127,8 +127,10 @@ def classify(path):
 
 def run(script, files, quiet):
     """Run one check as a subprocess; return (exit code, output)."""
-    # by path: each checker resolves its own dependencies through its uv shebang
-    command = [str(BIN / script), *[str(f) for f in files]]
+    # Through `uv run --script`, not by path: the PEP 723 shebang is `#!/usr/bin/env -S ...`,
+    # and busybox `env` has no `-S`, so running a checker by path fails on Alpine with env's
+    # usage message instead of the check. uv resolves each checker's dependencies either way.
+    command = ["uv", "run", "--script", str(BIN / script), *[str(f) for f in files]]
     try:
         result = subprocess.run(command, capture_output=True, text=True)
     except OSError as error:

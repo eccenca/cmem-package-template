@@ -75,15 +75,28 @@ def run_checks(target, bin_dir=BIN):
 
 
 def check_unrunnable():
-    """A checker without its executable bit fails as one line, not a 20-line traceback."""
+    """Without uv a checker fails as one line, not a traceback; without its +x bit it still runs.
+
+    The checkers are called as `uv run --script <path>`, because the PEP 723 shebang needs
+    `env -S` and busybox has none. Two consequences are worth pinning: uv is now the thing
+    whose absence has to fail readably, and the executable bit no longer decides anything.
+    """
+    with tempfile.TemporaryDirectory() as tmpdir:
+        copy = Path(tmpdir) / "bin"
+        shutil.copytree(BIN, copy)
+        (copy / "check_dangling.py").unlink()      # a checker uv cannot run at all
+        code, output = run_checks(FIXTURES / "good", copy)
+    if code == 0 or "Traceback" in output or "check_dangling.py" not in output:
+        fail(f"a checker that cannot be run did not fail readably:\n{output}")
+
     with tempfile.TemporaryDirectory() as tmpdir:
         copy = Path(tmpdir) / "bin"
         shutil.copytree(BIN, copy)
         child = copy / "check_dangling.py"
         child.chmod(child.stat().st_mode & ~(stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH))
         code, output = run_checks(FIXTURES / "good", copy)
-    if code == 0 or "Traceback" in output or "cannot run check_dangling.py" not in output:
-        fail(f"an unrunnable checker did not fail with a plain line:\n{output}")
+    if code != 0:
+        fail(f"a checker without its executable bit did not run through uv:\n{output}")
 
 
 def check_template_map():
