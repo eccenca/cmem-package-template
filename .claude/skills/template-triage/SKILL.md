@@ -34,12 +34,18 @@ matter; the decline half is the one that gets skipped.
    git switch -c feature/template-feedback-triage
    ```
 
-3. List what is waiting:
+3. List what is waiting - excluding what a previous sweep already settled:
 
    ```bash
-   gh issue list --repo eccenca/cmem-package-template \
-       --state open --label template-feedback
+   gh issue list --repo eccenca/cmem-package-template --state open \
+       --label template-feedback \
+       --search "-label:awaiting-release -label:cmemc -label:marketplace"
    ```
+
+   Drop the `--search` to see those too. An issue carrying `awaiting-release`
+   is fixed on `develop` and only waiting for a tag; one carrying `cmemc` or
+   `marketplace` is waiting on another team. Neither needs triaging again, and
+   re-reading them is how a sweep wastes its time.
 
 ## Decide each issue
 
@@ -147,8 +153,9 @@ waiting on another team. Instead:
    sources, and give it to the user to file - this repository has no Jira
    access. All three live in the same Jira project (`CMEM-`). Name the template
    issue in it, so the two can be found from each other.
-2. **Keep the template issue open** as the tracker, and comment on it with the
-   ticket key once the user reports it, saying why it moved and what the
+2. **Keep the template issue open** as the tracker, label it `cmemc` or
+   `marketplace` - both, for a `cmem-client` finding - and comment on it with
+   the ticket key once the user reports it, saying why it moved and what the
    template still does.
 3. **Check what the template half is.** These findings usually split: the
    mechanism goes to the other product, the guidance stays. If a skill already
@@ -158,6 +165,30 @@ waiting on another team. Instead:
    saying "a guard in the template's install task is issue #NN" becomes wrong
    the moment the guard moves, and that sentence ships to every package - where
    a bare `#NN` reads as that package's own issue anyway.
+
+## The labels an outcome leaves behind
+
+Every triage outcome has to be visible from `gh issue list`, or the next sweep
+re-reads an issue to learn what the last one already decided. Four labels carry
+that, and applying them is part of the outcome rather than tidying afterwards:
+
+| Outcome | Label | Issue state |
+|---|---|---|
+| Accepted and implemented | `awaiting-release` | open until a tag reaches `main` |
+| Routed to cmemc | `cmemc` | open, as the tracker |
+| Routed to the marketplace | `marketplace` | open, as the tracker |
+| Declined | `wontfix` | closed, with the *Deliberate decisions* entry |
+
+A `cmem-client` finding takes **both** `cmemc` and `marketplace`: it surfaces
+in both, and a reader filtering for one of them needs to see it.
+
+`awaiting-release` is the one that is easy to skip and the one that misleads
+most. A commit's `fixes #NN` fires only when it reaches `main`, which is at
+release time, so an implemented finding stays open for days or weeks and is
+indistinguishable from one nobody has looked at - the open count reads as a
+backlog that is larger than it is. Apply it when the fix merges into
+`develop`. It needs no removal: the issue closes by itself at the tag, and the
+label stays as a record of why it was open.
 
 ## Implement an accepted finding
 
@@ -186,6 +217,13 @@ For each accepted issue:
    `develop` and GitHub only creates closing references against the default
    branch.
 
+4. Label the issue `awaiting-release` once the fix is on `develop`, so the open
+   list does not read it as untouched:
+
+   ```bash
+   gh issue edit <issue> --add-label awaiting-release
+   ```
+
 Do not tag and do not release. Releasing is `/release`, and it is a separate,
 deliberate step.
 
@@ -203,7 +241,8 @@ weighed. That section is what the reporting skill tells generated packages to
 read before filing, so an entry there is what stops the finding coming back.
 
 Then close the issue with a comment that says the same thing in short and links
-to the section.
+to the section, and label it `wontfix` - so a closed issue says which of the
+two closed states it is in, declined or fixed.
 
 Skip the `CLAUDE.md` entry only for a finding nobody could reasonably repeat -
 a one-off mistake in the report itself, not a judgement call about the
