@@ -130,7 +130,7 @@ def run(script, files, quiet):
     # Through `uv run --script`, not by path: the PEP 723 shebang is `#!/usr/bin/env -S ...`,
     # and busybox `env` has no `-S`, so running a checker by path fails on Alpine with env's
     # usage message instead of the check. uv resolves each checker's dependencies either way.
-    command = ["uv", "run", "--script", str(BIN / script), *[str(f) for f in files]]
+    command = ["uv", "run", "--quiet", "--script", str(BIN / script), *[str(f) for f in files]]
     try:
         result = subprocess.run(command, capture_output=True, text=True)
     except OSError as error:

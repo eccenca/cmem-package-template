@@ -93,9 +93,12 @@ def main():
                 "the hooked task did not run - AFTER_CHECK_OFFLINE_TASKS set in "
                 f"TaskfileCustom.yaml had no effect:\n{output}"
             )
-        # the package's own checks come after the template's, so a failure of the template's
-        # is never hidden behind one of the package's
-        if output.index("HOOK-RAN") < output.index("check_all.py"):
+        # The package's own checks come after the template's, so a failure of the template's is
+        # never hidden behind one of the package's. Anchor on the verdict check_all prints, not
+        # on Task echoing the command: check:offline is `silent`, so there is no echo to match.
+        if "OK:" not in output:
+            fail(f"check:offline printed no verdict to order the hooked task against:\n{output}")
+        if output.index("HOOK-RAN") < output.index("OK:"):
             fail(f"the hooked task ran before the offline checks:\n{output}")
 
         # a failing hooked task has to fail the gate, or it is decoration

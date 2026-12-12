@@ -108,7 +108,11 @@ tasks:
       - sh: command -v uv
         msg: "The checks in bin/ run through uv (PEP 723 scripts). Install it: https://docs.astral.sh/uv/"
     cmds:
-      - uv run --script bin/check_all.py {{.PACKAGE_DIR}} {{.CHECK_OFFLINE_FLAGS}}
+      # `uv --quiet` so a cold cache does not announce "Installed N packages", and `silent`
+      # so Task does not echo the command: with CHECK_OFFLINE_FLAGS=--quiet, as task import
+      # and task check call this, a passing run has to print nothing at all.
+      - cmd: uv run --quiet --script bin/check_all.py {{.PACKAGE_DIR}} {{.CHECK_OFFLINE_FLAGS}}
+        silent: true
       # silent, so the no-op branch does not print a bare `true` on every run; the hooked
       # tasks still echo their own commands
       - cmd: '{{if .AFTER_CHECK_OFFLINE_TASKS}}task {{.AFTER_CHECK_OFFLINE_TASKS}}{{else}}true{{end}}'
