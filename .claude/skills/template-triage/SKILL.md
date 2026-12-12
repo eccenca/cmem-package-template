@@ -39,13 +39,14 @@ matter; the decline half is the one that gets skipped.
    ```bash
    gh issue list --repo eccenca/cmem-package-template --state open \
        --label template-feedback \
-       --search "-label:awaiting-release -label:cmemc -label:marketplace"
+       --search "-label:awaiting-release -label:cmemc -label:marketplace \
+                 -label:build -label:explore"
    ```
 
    Drop the `--search` to see those too. An issue carrying `awaiting-release`
-   is fixed on `develop` and only waiting for a tag; one carrying `cmemc` or
-   `marketplace` is waiting on another team. Neither needs triaging again, and
-   re-reading them is how a sweep wastes its time.
+   is fixed on `develop` and only waiting for a tag; one carrying `cmemc`,
+   `marketplace`, `build` or `explore` is waiting on another team. Neither
+   needs triaging again, and re-reading them is how a sweep wastes its time.
 
 ## Decide each issue
 
@@ -67,15 +68,15 @@ Read the issue in full, then check it in this order and stop at the first hit:
    its own `Taskfile.yaml` or its own `.claude/` - not about `src/`. That is a
    real report, but it is not a change to what users receive. Handle it as
    ordinary work and drop the `template-feedback` framing.
-5. **Wrong product: this belongs to cmemc or the marketplace.** The template
-   generates packages; it does not build, install, validate or host them. Ask
-   this of every finding whose fix would wrap, guard or second-guess a `cmemc`
-   command, of anything that would parse another product's output to
-   reconstruct what that product already knows, and of anything about what a
-   manifest may declare or what a published package looks like. A template-side
+5. **Wrong product.** The template generates packages; it does not build,
+   install, validate, host or run them. Ask this of every finding whose fix
+   would wrap, guard or second-guess another product's behaviour, of anything
+   that would parse another product's output to reconstruct what it already
+   knows, and of anything about what a manifest may declare, what a published
+   package looks like, or how Corporate Memory itself behaves. A template-side
    fix reaches only packages that use the template's tasks, which is a fraction
-   of how packages are built and installed. See *When a finding belongs to
-   another product* below.
+   of how packages are built, installed and used. See *When a finding belongs
+   to another product* below.
 6. Otherwise, **accept**.
 
 Weigh an accepted finding against both `package_type`s and against `marketplace`
@@ -88,10 +89,10 @@ questions are already conditional.
 ## When a finding belongs to another product
 
 The template generates package repositories. It does not build, install,
-validate or host the packages: **cmemc** does the first two, the **marketplace**
-the last two, and both embed **cmem-client**, where the manifest model itself
-lives. A finding about what any of them *does* is usually theirs wearing
-template clothes, and implementing it here produces a weaker fix.
+validate, host or run the packages: **cmemc** builds and installs, the
+**marketplace** validates and hosts, and **Corporate Memory** itself runs what
+a package ships. A finding about what any of them *does* is usually theirs
+wearing template clothes, and implementing it here produces a weaker fix.
 
 Four questions decide it - any two pointing the same way is enough:
 
@@ -129,7 +130,25 @@ Four questions decide it - any two pointing the same way is enough:
   `*FileSpec` classes and their validation). A change here surfaces in cmemc
   *and* the marketplace, so say so in the ticket rather than naming one of
   them; a reader who only patches cmemc will leave the registry disagreeing
-  with it.
+  with it. Label such a finding `cmemc` **and** `marketplace`.
+- **Corporate Memory Build** (`build`) - what a package's build projects do
+  once imported: projects, workflows, transformations, linking tasks, the
+  operators inside them. The `build-projects` and `workflows` skills describe
+  this side, so a finding that one of them documents behaviour that is wrong,
+  rather than documents it badly, belongs here.
+- **Corporate Memory Explore** (`explore`) - what a package's graphs and
+  catalogs do once installed: graphs and their imports, application views,
+  the forms a shape catalog drives, the query placeholders Explore substitutes.
+  The `shapes`, `catalog-queries`, `thesauri` and `vocabulary` skills describe
+  this side. A deprecated placeholder, a form that renders the wrong column, a
+  validation the platform does differently - all Explore, none of them the
+  template's to change.
+
+For the last two the template has no sibling checkout to read, so a ticket can
+only describe the behaviour and how it was observed. Say so plainly in it, and
+keep the observation reproducible: a version, a request, what was expected and
+what happened. That is weaker grounding than a cmemc or marketplace ticket
+gets, and the ticket should not pretend otherwise.
 
 A manifest finding is the one that most often looks like a template bug,
 because the skills describe the manifest. Separate the two: if the skill
@@ -153,10 +172,11 @@ waiting on another team. Instead:
    sources, and give it to the user to file - this repository has no Jira
    access. All three live in the same Jira project (`CMEM-`). Name the template
    issue in it, so the two can be found from each other.
-2. **Keep the template issue open** as the tracker, label it `cmemc` or
-   `marketplace` - both, for a `cmem-client` finding - and comment on it with
-   the ticket key once the user reports it, saying why it moved and what the
-   template still does.
+2. **Keep the template issue open** as the tracker, label it with the owning
+   product - `cmemc`, `marketplace`, `build` or `explore`, and both of the
+   first two for a `cmem-client` finding - and comment on it with the ticket
+   key once the user reports it, saying why it moved and what the template
+   still does.
 3. **Check what the template half is.** These findings usually split: the
    mechanism goes to the other product, the guidance stays. If a skill already
    tells authors to do the thing by hand, that half may be shipped already -
@@ -177,6 +197,8 @@ that, and applying them is part of the outcome rather than tidying afterwards:
 | Accepted and implemented | `awaiting-release` | open until a tag reaches `main` |
 | Routed to cmemc | `cmemc` | open, as the tracker |
 | Routed to the marketplace | `marketplace` | open, as the tracker |
+| Routed to Corporate Memory Build | `build` | open, as the tracker |
+| Routed to Corporate Memory Explore | `explore` | open, as the tracker |
 | Declined | `wontfix` | closed, with the *Deliberate decisions* entry |
 
 A `cmem-client` finding takes **both** `cmemc` and `marketplace`: it surfaces
