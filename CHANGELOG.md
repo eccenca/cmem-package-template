@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 ### Fixed
 
+- `task check:offline` validates the template's own `.claude/skill-map.json`, not just the project's `.claude/skill-map.custom.json`. A `copier update` can leave conflict markers in it, and the skill check hook then drops *every* rule the template ships, saying so only as one line of session context while the checks still passed - so a package could lose all of its reminders silently. A rule of the template's naming a skill the package does not have is still fine: that is what keeps one shared map valid for a vocabulary package
+
 - `task check:offline` no longer fails a node shape that includes one of Corporate Memory's own property shapes. Explore's *New graph* dialog requires `<https://vocab.eccenca.com/shacl/GraphLabel>` on every shape it offers, and the catalog cannot give a system shape a `shacl:path`, so `check_paths.py` reported "no shacl:path at all" for a reference `check_dangling.py` already accepted - the two checks disagreed, and the workaround was to repeat a system triple in the package. A property shape outside the namespaces the catalog defines terms in is now counted as external and named in the summary rather than judged; a row of the package's own that really has no path still fails
 
 ## [1.11.1] 2026-12-12

@@ -86,6 +86,29 @@ def check_unrunnable():
         fail(f"an unrunnable checker did not fail with a plain line:\n{output}")
 
 
+def check_template_map():
+    """A conflicted template skill map fails check:offline by name, and is restored after.
+
+    A `copier update` can leave conflict markers in `.claude/skill-map.json`. The hook then
+    drops every rule the template ships and says so only as one line of session context, so
+    without this the checks pass while the package has lost all of its reminders.
+    """
+    template_map = Path(".claude") / "skill-map.json"
+    if not template_map.is_file():
+        fail(f"{template_map} is missing from the rendered case")
+    sound = template_map.read_text()
+    try:
+        template_map.write_text("<<<<<<< HEAD\n" + sound)
+        code, output = run_checks(Path("."))
+        if code == 0 or "skill-map.json" not in output or "check_skill_map.py" not in output:
+            fail(f"a conflicted {template_map} passed check:offline, or went unnamed:\n{output}")
+    finally:
+        template_map.write_text(sound)
+    code, output = run_checks(Path("."))
+    if code != 0:
+        fail(f"the restored {template_map} still fails check:offline:\n{output}")
+
+
 def check_custom_map():
     """A broken project skill map fails check:offline by name; a sound one passes."""
     if CUSTOM_MAP.exists():
@@ -253,6 +276,7 @@ def main():
         fail(f"the generated package itself failed the offline checks:\n{output}")
 
     check_unrunnable()
+    check_template_map()
     check_custom_map()
 
     print("check-offline: ok (good fixture passes, every checker catches its fault, "
