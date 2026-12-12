@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 ### Fixed
 
+- `task check:offline` no longer reports a SPARQL Construct whose `WHERE` clause holds no triple pattern. Such a query reads nothing - the empty group pattern matches the empty solution exactly once - so the whole-store read the check exists to catch cannot occur, and seeding constant triples this way is an ordinary build step. The advice it gave did silence it, by adding a `FROM` that scopes a query reading nothing, which is the wrong lesson and leaves a line nobody can later justify. A Construct that does read, including through a nested group, still fails when it names no graph
+
 - `task check:offline` accepts `?_graph` as a path builder query's graph column, alongside `?graph`. Corporate Memory treats the two as the same magic variable - the Path Builder documentation names both, as it does `?_linkGraph`/`?linkGraph` - but the check matched the bare spelling only, so a catalog written with the underscore form failed on every path builder row it had, once per node shape reusing the row, each message claiming a column was missing that was in fact there. The message now names both spellings, and the `shapes` and `catalog-queries` references say the two are interchangeable
 
 ## [1.11.0] 2026-12-12
