@@ -309,6 +309,31 @@ its own, asked plainly, rather than a second meaning loaded onto this one.
 Adding that question is a deliberate human decision; it is not something to
 derive from `marketplace`.
 
+### The skill hook's stand-down depends on `CLAUDE_PROJECT_DIR`, and should
+
+A user-level copy of `skill-check.py` (a symlink in `~/.claude/hooks`) stands
+down only where `root.resolve() == project`, with `project` taken from
+`CLAUDE_PROJECT_DIR`. That looks like a hook depending on one agent's
+environment, and like a source of duplicate reminders when the variable is
+unset and the session's working directory is a subdirectory of the package.
+
+It is neither, because the package's *own* hook is registered through the same
+variable. `settings.json` runs it as
+`uv run --script "$CLAUDE_PROJECT_DIR"/.claude/hooks/skill-check.py || true`,
+so with the variable unset that command resolves to `/.claude/hooks/…`, which
+does not exist, and `|| true` swallows it. The own copy cannot speak in exactly
+the case where the stand-down would not fire, so what arrives is one reminder,
+not two. Set to some other directory - a monorepo root above several packages -
+the own copy equally does not run, and again only the user-level copy speaks.
+
+So the two agree by construction, and the dependency is the point rather than a
+flaw: the stand-down asks "is the package's own hook the one Claude Code is
+running?", and that genuinely is a question about `CLAUDE_PROJECT_DIR`. Deciding
+it from the package root instead - say, from whether the root ships a hook file
+— would make the user-level copy stand down for a package whose own hook cannot
+run, and the session would get no reminders at all. That is a worse failure than
+the duplicate it set out to prevent, and a silent one.
+
 ### `main` carries no commits of its own
 
 `main` is a fast-forward pointer onto `develop` and never receives a merge
