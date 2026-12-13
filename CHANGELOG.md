@@ -13,6 +13,11 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 - `task check:offline` checks the charts of a catalog against their dataset queries, through a new `bin/check_charts.py`. It fails a chart whose option names a column the query does not project, whose two dataset query references disagree, whose query ships no text, whose sankey query lacks `?source`, `?target` or `?value`, and one missing a mandatory property - each of them renders an empty chart with no error anywhere in the product. A chart no `shui:WidgetIntegration` points at, a stored preview value for a system placeholder, and a projection that cannot be read (`SELECT *`) are warnings
 
+### Changed
+
+- Generated packages run cmemc 26.3.0, up from 26.2.1. No command or option a generated task uses has changed; the release brings `package dependencies`, which prints the dependency tree of an installed package, and new `package install` options (`--skip-installed`, `--local-processing`, `--force-dependencies`) that a package can reach through `task cmemc --`
+
+
 ## [1.12.1] 2026-12-12
 
 ### Fixed
