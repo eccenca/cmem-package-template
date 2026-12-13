@@ -39,7 +39,7 @@ vars:
   # passing run then says nothing beyond a count of warnings, and a failing one still prints
   # everything. Declared here rather than on the task, so that the call can override it.
   CHECK_OFFLINE_FLAGS: ''
-  CMEMC_VERSION: 26.2.1
+  CMEMC_VERSION: 26.3.0
   # Set CMEMC in .env to run another cmemc on purpose, e.g. `CMEMC=cmemc` for
   # the installed one while testing a cmemc change. The default is expanded by
   # the shell at run time, which is what lets .env override it.
