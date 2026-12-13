@@ -373,4 +373,6 @@ The link from a resource to a concept is curated data, not a build product:
 ## Charts on a taxonomy
 
 Roll up to the top concept in the dataset query, one series per top concept,
-and chart one level down a part-whole hierarchy.
+and chart one level down a part-whole hierarchy. Building the chart itself -
+its option object, its dataset query, where it sits on the form - is the
+`charts` skill.

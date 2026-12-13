@@ -60,6 +60,8 @@ resource therefore goes on the page's own node shape. `{{shuiMainResource}}` is
 deprecated - don't use it (the `catalog-queries` skill, placeholders).
 
 Other widget types exist - `shui:ChartVisualization` and `shui:WorkflowTrigger`.
+A chart is the `charts` skill: its option object, the dataset query behind it
+and the integration that places it on the form.
 A property shape takes a resource viewer through `shui:viewResourcesWithWidget`:
 `shui:ComplexResourceViewerWidget` shows a path builder query's extra columns as
 a table (`path-builder-queries.md`, Extra columns). A

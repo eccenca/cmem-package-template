@@ -135,13 +135,15 @@ marketplace's.
 
 ## Skills shipped into generated packages
 
-Beyond `template-feedback`, `src/{{ '.claude' }}/skills/` holds seven authoring
+Beyond `template-feedback`, `src/{{ '.claude' }}/skills/` holds eight authoring
 skills: `package-content` (the manifest contract, graph ownership, licence
 rules, offline checking), `vocabulary` (the ontology and its class icons),
 `build-projects` (DataIntegration projects: exports, lifecycle, ids, tags,
 migrations), `workflows` (the design of the workflows inside them), `shapes`
-(the shape catalog), `catalog-queries` (the SPARQL inside one) and `thesauri`
-(SKOS taxonomies that resources are categorized by). The first three exist
+(the shape catalog), `catalog-queries` (the SPARQL inside one), `thesauri`
+(SKOS taxonomies that resources are categorized by) and `charts` (the
+`shui:ChartVisualization` resources of a catalog, their ECharts option object
+and the queries behind them). The first three exist
 because four
 packages in the fleet had each written the same knowledge into their own
 `CLAUDE.md` - the survey behind them is in
@@ -149,7 +151,8 @@ packages in the fleet had each written the same knowledge into their own
 vocabulary and query material arrived later, from a companion conventions
 repository a colleague maintained alongside this template.
 
-`build-projects`, `workflows`, `shapes`, `catalog-queries` and `thesauri` are
+`build-projects`, `workflows`, `shapes`, `catalog-queries`, `thesauri` and
+`charts` are
 dropped for vocabulary packages by a conditional directory name,
 `skills/{% if package_type != 'vocabulary' %}shapes{% endif %}/`. Copier removes
 such a directory entirely rather than leaving an empty one. `vocabulary` is
@@ -164,7 +167,7 @@ the fallback, so there is no second copy to drift - the failure this repository
 already has with the cmemc pin.
 
 `check:skills:case` asserts that the right skills ship, with parseable
-frontmatter and a `name` matching the directory, that the conditional five
+frontmatter and a `name` matching the directory, that the conditional six
 are absent from a vocabulary package, and that every skill `skill-map.json`
 names is one this package type ships - the hook skips a rule whose skill is
 missing without a word, so a rename that forgets the map takes those
@@ -182,7 +185,7 @@ script's opinion, cmemc is what decides.
 package's own `bin/check_all.py` over `tests/fixtures/good` and
 `tests/fixtures/bad` and requires each checker to catch its own planted fault
 **by name** - an exit code alone would be satisfied by one checker failing
-while the other three had gone blind, which is exactly what a blinded-checker
+while the others had gone blind, which is exactly what a blinded-checker
 run produces. A generated package's own `example.ttl` declares no shapes and no
 vocabulary terms, so the package cannot test this about itself.
 

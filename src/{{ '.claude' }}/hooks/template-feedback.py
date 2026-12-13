@@ -55,6 +55,7 @@ TEMPLATE_OWNED = (
     ".claude/skill-map.json",
     ".claude/skills/build-projects/",
     ".claude/skills/catalog-queries/",
+    ".claude/skills/charts/",
     ".claude/skills/package-content/",
     ".claude/skills/shapes/",
     ".claude/skills/template-feedback/",

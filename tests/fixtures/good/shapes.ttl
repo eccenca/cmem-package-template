@@ -220,3 +220,54 @@ WHERE {
   FILTER NOT EXISTS { <{{shuiResource}}> <https://example.org/vocab/bookedAt> ?resource }
 
 }""" .
+
+# check_charts: a chart that agrees with its query in every way the checker looks at.
+# The node shape integrates the widget, the widget points at the chart, the chart's two
+# dataset references name the same query, and every encoded column is projected.
+shapes:Band-NodeShape shui:WidgetIntegration_integrate shapes:Band-bookingsWidget .
+
+shapes:Band-bookingsWidget a shui:WidgetIntegration ;
+  rdfs:label "Bookings per venue type"@en ;
+  shacl:order 100 ;
+  shui:WidgetIntegration_group shapes:bookingsGroup ;
+  shui:WidgetIntegration_widget shapes:Band-bookingsChart .
+
+shapes:Band-bookingsChart a shui:ChartVisualization ;
+  rdfs:label "Bookings per venue type"@en ;
+  rdfs:comment "How many venues of each type the band is booked at."@en ;
+  shui:chartType "bar" ;
+  shui:chartFormType "ASSISTED" ;
+  shui:chartOptions "{\"grid\":{\"containLabel\":true},\"xAxis\":{\"type\":\"category\"},\"yAxis\":[{\"type\":\"value\",\"minInterval\":1}],\"series\":[{\"type\":\"bar\",\"encode\":{\"x\":\"venueType\",\"y\":\"bookings\"}}],\"tooltip\":{\"trigger\":\"item\"}}" ;
+  shui:chartDatasetQuery shapes:Band-bookingsQuery ;
+  shui:chartDatasetOptions "{\"iri\":\"https://example.org/shapes/Band-bookingsQuery\",\"index\":0,\"parameterValueMap\":{}}" .
+
+shapes:Band-bookingsQuery a shui:SparqlQuery ;
+  rdfs:label "Band bookings per venue type"@en ;
+  dcterms:description "Dataset of the bookings chart on the band form: one row per venue type the band is booked at, counted. The type is read as its label, so the chart's categories need no further lookup."@en ;
+  shui:queryText """PREFIX example: <https://example.org/vocab/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Counts the venues a band is booked at, per type of venue.
+#
+# ?venueType: the venue type's label, one bar each
+# ?bookings: how many venues of that type the band is booked at
+SELECT ?venueType (COUNT(?venue) AS ?bookings)
+FROM <https://example.org/data/>
+WHERE {
+
+  # The venues of the band the form is rendered for
+  <{{shuiResource}}> example:bookedAt ?venue .
+
+  # The type each venue carries, by name
+  ?venue a ?type .
+  ?type rdfs:label ?venueType .
+
+} GROUP BY ?venueType""" .
+
+shapes:Band-bookingsPlaceholder a shui:QueryPlaceholder ;
+  rdfs:label "Band resource of the bookings chart" ;
+  rdfs:comment "Offers the bands, so the chart's dataset query is runnable from the query editor." ;
+  shui:isSystemResource false ;
+  shui:QueryPlaceholder_key "shuiResource" ;
+  shui:QueryPlaceholder_valueQuery shapes:Band-shuiResourceValueQuery ;
+  shui:QueryPlaceholder_usedInQuery shapes:Band-bookingsQuery .

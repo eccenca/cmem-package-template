@@ -209,3 +209,45 @@ WHERE {
   FILTER NOT EXISTS { <{{shuiResource}}> <https://example.org/vocab/bookedAt> ?resource }
 
 }""" .
+
+# check_charts: the series encodes a column named "venue", and the dataset query projects
+# ?venueType and ?bookings. The chart renders empty, with no error anywhere in the product.
+shapes:Band-NodeShape shui:WidgetIntegration_integrate shapes:Band-bookingsWidget .
+
+shapes:Band-bookingsWidget a shui:WidgetIntegration ;
+  rdfs:label "Bookings per venue type"@en ;
+  shacl:order 100 ;
+  shui:WidgetIntegration_group shapes:bookingsGroup ;
+  shui:WidgetIntegration_widget shapes:Band-bookingsChart .
+
+shapes:Band-bookingsChart a shui:ChartVisualization ;
+  rdfs:label "Bookings per venue type"@en ;
+  rdfs:comment "How many venues of each type the band is booked at."@en ;
+  shui:chartType "bar" ;
+  shui:chartFormType "ASSISTED" ;
+  shui:chartOptions "{\"xAxis\":{\"type\":\"category\"},\"yAxis\":[{\"type\":\"value\"}],\"series\":[{\"type\":\"bar\",\"encode\":{\"x\":\"venue\",\"y\":\"bookings\"}}]}" ;
+  shui:chartDatasetQuery shapes:Band-bookingsQuery ;
+  shui:chartDatasetOptions "{\"iri\":\"https://example.org/shapes/Band-bookingsQuery\",\"index\":0,\"parameterValueMap\":{}}" .
+
+shapes:Band-bookingsQuery a shui:SparqlQuery ;
+  rdfs:label "Band bookings per venue type"@en ;
+  dcterms:description "Dataset of the bookings chart on the band form: one row per venue type the band is booked at, counted."@en ;
+  shui:queryText """PREFIX example: <https://example.org/vocab/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Counts the venues a band is booked at, per type of venue.
+#
+# ?venueType: the venue type's label, one bar each
+# ?bookings: how many venues of that type the band is booked at
+SELECT ?venueType (COUNT(?venue) AS ?bookings)
+FROM <https://example.org/data/>
+WHERE {
+
+  # The venues of the band the form is rendered for
+  <{{shuiResource}}> example:bookedAt ?venue .
+
+  # The type each venue carries, by name
+  ?venue a ?type .
+  ?type rdfs:label ?venueType .
+
+} GROUP BY ?venueType""" .

@@ -324,6 +324,7 @@ def check(directory, quiet=False):
         ("check_paths.py", shapes + vocab),
         ("audit_queries.py", shapes),
         ("check_path_builder_queries.py", shapes + vocab),
+        ("check_charts.py", shapes),
     ]
 
     results = list(extra)
