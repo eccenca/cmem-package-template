@@ -169,6 +169,8 @@ A chart reaches a form through a widget integration, never through
 the fleet uses it.
 
 ```turtle
+ex:Inspection-NodeShape shui:WidgetIntegration_integrate ex:findingsByStatusWidget .
+
 ex:findingsByStatusWidget a shui:WidgetIntegration ;
   rdfs:label "Findings by status"@en ;
   shacl:order 10 ;
@@ -176,9 +178,14 @@ ex:findingsByStatusWidget a shui:WidgetIntegration ;
   shui:WidgetIntegration_widget ex:findingsByStatusChart .
 ```
 
-**The group is mandatory in practice** - a widget without one renders above the
-form instead of inside it (the `shapes` skill, `references/widgets.md`, which
-owns the group and order rules for every widget type).
+The integration itself - which node shape integrates it, why the group is
+mandatory in practice, how the order behaves - is the `shapes` skill,
+`references/widgets.md`, which owns those rules for every widget type. Only two
+of them are specific to charts: a chart reports on the resource of the node
+shape it is integrated into, so a chart about the page's own resource belongs
+on the page's own node shape rather than on an embedded one; and the chart's
+own `rdfs:label` is what the charts catalog lists it under, while the widget's
+label is what the form shows.
 
 **A chart no widget integration points at appears only in the charts catalog**,
 not on any form. Two such charts exist in the fleet, both with editor UUID

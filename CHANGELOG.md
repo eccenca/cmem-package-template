@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 - A `charts` skill in every project package: the `shui:ChartVisualization` resources of a shape catalog, the ECharts option object each one carries, the dataset query that fills it and the `shui:WidgetIntegration` that puts it on a form. It covers the things that are invisible in the Turtle - that the query a chart runs is the one named inside `shui:chartDatasetOptions` rather than the one `shui:chartDatasetQuery` points at, that `series[].encode` names the query's projected variables, that `ADVANCED` hides the assisted editor for good, and that a value stored for a system placeholder is a preview the renderer overwrites. `references/chart-types.md` works one chart per type, bar through funnel. Charts were previously two lines in the `shapes` skill's `widgets.md`, which now points here
 
+- `task check:offline` checks the charts of a catalog against their dataset queries, through a new `bin/check_charts.py`. It fails a chart whose option names a column the query does not project, whose two dataset query references disagree, whose query ships no text, whose sankey query lacks `?source`, `?target` or `?value`, and one missing a mandatory property - each of them renders an empty chart with no error anywhere in the product. A chart no `shui:WidgetIntegration` points at, a stored preview value for a system placeholder, and a projection that cannot be read (`SELECT *`) are warnings
+
 ## [1.12.1] 2026-12-12
 
 ### Fixed

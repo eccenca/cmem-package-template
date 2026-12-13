@@ -185,7 +185,7 @@ script's opinion, cmemc is what decides.
 package's own `bin/check_all.py` over `tests/fixtures/good` and
 `tests/fixtures/bad` and requires each checker to catch its own planted fault
 **by name** - an exit code alone would be satisfied by one checker failing
-while the other three had gone blind, which is exactly what a blinded-checker
+while the others had gone blind, which is exactly what a blinded-checker
 run produces. A generated package's own `example.ttl` declares no shapes and no
 vocabulary terms, so the package cannot test this about itself.
 
