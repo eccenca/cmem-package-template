@@ -36,7 +36,8 @@ PROJECT_ONLY_FILES = (
     Path("bin") / "task_tags.py",
 )
 
-PROJECT_ONLY = ("build-projects", "workflows", "shapes", "catalog-queries", "thesauri")
+PROJECT_ONLY = ("build-projects", "workflows", "shapes", "catalog-queries", "thesauri",
+                "charts")
 
 SKILLS = Path(".claude") / "skills"
 
